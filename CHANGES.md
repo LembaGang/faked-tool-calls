@@ -78,3 +78,6 @@ During the passes of amendments 4 to 8:
   records and the captures alike, so that every comparison still holds byte for byte. Commit hashes and packet checksums in those files belong to the original words. The simulated hash heads (runs/_heads) of those replays were taken again. verify.sh gives the same output before and after.
 - ledger/build.sh and pi_check/ledger/build.sh now make the kernel type header themselves.
 - After a fresh reader went through the first upload: vmtest/calls.fakes.jsonl now holds the 48 fakes too (before, only the honest calls between them); wording in README, RESULTS_VM.md and verify.sh made exact.
+
+23 December, after reading METR's assessment of 22 December to its last line (before, its summary and the passages on logs):
+- README: dates the set-up it describes, says that the recorder's own log has to be out of the agents' reach, that the false tool results METR describes are untested here, and that commands no transcript mentions are mostly not checked. No number changed.
