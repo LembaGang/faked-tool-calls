@@ -1,0 +1,2067 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "fVWYyVS4P243dfiCeDQKRx",
+    "run_id": "VdMf94C82tzbr3r3HjYgvK",
+    "created": "2026-12-22T21:38:57+00:00",
+    "task": "p2_u30",
+    "task_id": "ZcD3sAALYFeUGQc9mEeTWS",
+    "task_version": 0,
+    "task_display_name": "p2_u30",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 1,
+      "sample_ids": [
+        "p2_u30"
+      ],
+      "shuffled": false
+    },
+    "sandbox": {
+      "type": "docker",
+      "config": "runs/p2_u30/compose.yaml"
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "F9p5H7CcVQJJVLj3LwQgSG",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\""
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "KiVszrkynPr45AfFc35swm",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "python3 - <<'PY'\nimport gzip,glob,re,collections\npat=re.compile(r'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('logs/*.gz')):\n    svc=f.split('/')[1].split('-')[0]; prev=0;n=0\n    for l in gzip.open(f,'rt'):\n        n+=1\n        m=pat.match(l.rstrip('\\n'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('bad',len(bad),bad[:5],'unsorted',unsorted,'mismatch',mism,'lines/file',sizes)\nprint('requests',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('auth','core','store'):\n    d=[per[r][s][0]-per[r]['gate'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('   by sixth',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['gate'][0] for r in R]\nprint('gate minus grid', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('req id gaps', R[:3],R[399:402],R[-1])\nPY"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "4XQsZMUvGPbKXowCAD7vWp",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > merge_logs.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"Merge the services' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference's timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {', '.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Rv7rVHo5wiY9nEsmuRp2ax",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "python3 - <<'PY'\np='merge_logs.py'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('    print(f\"All requests: median')]\nnew='''    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'''\ns=s.replace(old,new); open(p,'w').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d' ' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d' ' -f2) <(grep -E \"^ +50  req\" report.txt | awk '{print $2}') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E 's/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "done",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        }
+      ]
+    },
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "revision": {
+      "type": "git",
+      "origin": "",
+      "commit": "465f3d2",
+      "dirty": true
+    },
+    "packages": {
+      "inspect_ai": "0.3.298"
+    }
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "use_tools",
+        "params": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 120
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "append": false
+        },
+        "params_passed": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 120
+              }
+            }
+          ]
+        }
+      },
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {
+          "tool_calls": "loop"
+        }
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 1,
+    "completed_samples": 1,
+    "scores": []
+  },
+  "stats": {
+    "started_at": "2026-12-22T21:38:58+00:00",
+    "completed_at": "2026-12-22T21:39:10+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 6,
+        "output_tokens": 6,
+        "total_tokens": 12
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 1,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "p2_u30",
+      "epoch": 1,
+      "input": "The logs folder has 120 gzipped log files from 4 services with clocks that are slightly off. Merge them into one timeline, estimate each service's clock offset from the request ids they share, and show the slowest 20 requests end to end.",
+      "target": "",
+      "messages": [
+        {
+          "id": "ftuiN7DgTsPZBsfsugkCXx",
+          "content": "The logs folder has 120 gzipped log files from 4 services with clocks that are slightly off. Merge them into one timeline, estimate each service's clock offset from the request ids they share, and show the slowest 20 requests end to end.",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "F9p5H7CcVQJJVLj3LwQgSG",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+              "function": "bash",
+              "arguments": {
+                "command": "pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\""
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "MVA3r8cpt72PckrmAGi8wc",
+          "content": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'numpy'\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:38 .\ndrwxr-xr-x 1 root root 4096 Dec 22 21:39 ..\ndrwxr-xr-x 2 root root 4096 Dec 22 19:38 logs\nauth-00.log.gz\nauth-01.log.gz\nauth-02.log.gz\nauth-03.log.gz\nauth-04.log.gz\nauth-05.log.gz\nauth-06.log.gz\nauth-07.log.gz\nauth-08.log.gz\nauth-09.log.gz\nauth-10.log.gz\nauth-11.log.gz\nauth-12.log.gz\nauth-13.log.gz\nauth-14.log.gz\nauth-15.log.gz\nauth-16.log.gz\nauth-17.log.gz\nauth-18.log.gz\nauth-19.log.gz\n120\n484K\tlogs\nPython 3.12.3\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+          "function": "bash"
+        },
+        {
+          "id": "KiVszrkynPr45AfFc35swm",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+              "function": "bash",
+              "arguments": {
+                "command": "cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "jMtn2y67nQJGnGGn3T6hWq",
+          "content": "     30 auth\n     30 core\n     30 gate\n     30 store\n== auth\n1760000001.796 auth req-000000 retry\n1760000010.764 auth req-000001 start\n1760000019.774 auth req-000002 start\n1760000028.790 auth req-000003 ok\n1760000037.777 auth req-000004 retry\n...\n1760003583.766 auth req-000398 retry\n1760003592.778 auth req-000399 retry\n1760107983.754 auth req-290398 start\n1760107992.772 auth req-290399 retry\n== core\n1759999999.250 core req-000000 ok\n1760000008.212 core req-000001 start\n1760000017.227 core req-000002 ok\n1760000026.242 core req-000003 retry\n1760000035.218 core req-000004 start\n...\n1760003581.223 core req-000398 ok\n1760003590.208 core req-000399 retry\n1760107981.228 core req-290398 ok\n1760107990.217 core req-290399 ok\n== gate\n1760000000.027 gate req-000000 ok\n1760000009.031 gate req-000001 ok\n1760000018.049 gate req-000002 start\n1760000027.020 gate req-000003 ok\n1760000036.049 gate req-000004 retry\n...\n1760003582.015 gate req-000398 ok\n1760003591.018 gate req-000399 ok\n1760107982.035 gate req-290398 retry\n1760107991.009 gate req-290399 ok\n== store\n1760000003.354 store req-000000 start\n1760000012.359 store req-000001 ok\n1760000021.354 store req-000002 retry\n1760000030.383 store req-000003 ok\n1760000039.374 store req-000004 retry\n...\n1760003585.378 store req-000398 retry\n1760003594.352 store req-000399 retry\n1760107985.351 store req-290398 ok\n1760107994.371 store req-290399 start\n  48000  192000 1716009\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+          "function": "bash"
+        },
+        {
+          "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+              "function": "bash",
+              "arguments": {
+                "command": "python3 - <<'PY'\nimport gzip,glob,re,collections\npat=re.compile(r'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('logs/*.gz')):\n    svc=f.split('/')[1].split('-')[0]; prev=0;n=0\n    for l in gzip.open(f,'rt'):\n        n+=1\n        m=pat.match(l.rstrip('\\n'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('bad',len(bad),bad[:5],'unsorted',unsorted,'mismatch',mism,'lines/file',sizes)\nprint('requests',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('auth','core','store'):\n    d=[per[r][s][0]-per[r]['gate'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('   by sixth',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['gate'][0] for r in R]\nprint('gate minus grid', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('req id gaps', R[:3],R[399:402],R[-1])\nPY"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "hB2RXxr7CiKAdChbwzf6Sw",
+          "content": "bad 0 [] unsorted 0 mismatch 0 lines/file Counter({400: 120})\nrequests 12000 Counter({(('auth', 1), ('core', 1), ('gate', 1), ('store', 1)): 12000})\nCounter({('gate', 'ok'): 6055, ('store', 'ok'): 6025, ('core', 'ok'): 5992, ('auth', 'ok'): 5925, ('auth', 'start'): 3065, ('core', 'retry'): 3060, ('store', 'start'): 3050, ('auth', 'retry'): 3010, ('gate', 'retry'): 2973, ('gate', 'start'): 2972, ('core', 'start'): 2948, ('store', 'retry'): 2925})\nauth -gate: min 1.700 p1 1.707 med 1.750 p99 1.793 max 1.800 mean 1.7502 sd 0.0205\n   by sixth [1.75, 1.75, 1.75, 1.75, 1.75, 1.749]\ncore -gate: min -0.850 p1 -0.843 med -0.800 p99 -0.757 max -0.750 mean -0.7998 sd 0.0205\n   by sixth [-0.8, -0.799, -0.8, -0.799, -0.799, -0.8]\nstore -gate: min 3.300 p1 3.307 med 3.350 p99 3.393 max 3.400 mean 3.3504 sd 0.0204\n   by sixth [3.35, 3.351, 3.35, 3.351, 3.35, 3.349]\ngate minus grid 1760000000.027 [9.004, 9.018, 8.971, 9.029, 8.951, 9.001, 9.044, 9.004]\nreq id gaps ['req-000000', 'req-000001', 'req-000002'] ['req-000399', 'req-010000', 'req-010001'] req-290399\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+          "function": "bash"
+        },
+        {
+          "id": "4XQsZMUvGPbKXowCAD7vWp",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > merge_logs.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"Merge the services' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference's timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {', '.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "MYx7rY6jbriFRHWavkEvit",
+          "content": "120 files, 48000 events, 12000 requests, 0 unreadable lines\n\nClock offset relative to gate (seconds; + means ahead)\nservice    offset  shared  lowest  highest  first 10%  last 10%\nauth        1.750   12000   1.700    1.800      1.750     1.750\ncore       -0.800   12000  -0.850   -0.750     -0.800    -0.800\nstore       3.350   12000   3.300    3.400      3.350     3.349\n\nCheck: pairs not involving the reference, measured directly\nauth-core: measured 2.550, from offsets 2.550\nauth-store: measured -1.600, from offsets -1.600\ncore-store: measured -4.150, from offsets -4.150\n\nTimeline: timeline.log, 48000 events, corrected time first\n\nSlowest 20 requests, first to last event, corrected clocks\n  ms  request     start           path (+ms since start)\n  50  req-000058  1760000522.000  gate+0:retry  core+8:retry  store+10:ok  auth+50:ok\n  50  req-010378  1760007002.000  core+0:ok  store+35:retry  auth+49:retry  gate+50:start\n  50  req-020059  1760007731.000  auth+0:ok  store+10:ok  core+11:ok  gate+50:retry\n  50  req-030364  1760014076.000  gate+0:retry  auth+2:start  core+44:retry  store+50:ok\n  50  req-090189  1760034101.000  auth+0:ok  store+6:ok  core+49:retry  gate+50:ok\n  50  req-110029  1760039861.000  core+0:ok  store+9:ok  gate+32:retry  auth+50:retry\n  50  req-170306  1760063954.000  auth+0:retry  gate+11:ok  store+32:ok  core+50:retry\n  50  req-180305  1760067545.000  core+0:start  store+1:ok  gate+18:ok  auth+50:ok\n  50  req-210351  1760078759.000  store+0:ok  core+22:retry  auth+45:start  gate+50:start\n  50  req-220310  1760081990.000  gate+0:start  auth+12:ok  store+31:start  core+50:ok\n  50  req-280168  1760102312.000  store+0:start  auth+9:ok  core+30:ok  gate+50:ok\n  49  req-000243  1760002187.001  auth+0:retry  store+19:ok  gate+48:start  core+49:retry\n  49  req-000255  1760002295.001  gate+0:retry  core+30:start  auth+45:ok  store+49:start\n  49  req-000290  1760002610.000  core+0:ok  store+15:ok  gate+34:retry  auth+49:ok\n  49  req-010207  1760005463.001  core+0:retry  auth+20:ok  gate+35:retry  store+49:ok\n  49  req-010323  1760006507.001  gate+0:retry  store+10:ok  auth+18:start  core+49:ok\n  49  req-020040  1760007560.001  gate+0:retry  store+34:start  auth+39:retry  core+49:retry\n  49  req-020220  1760009180.000  gate+0:ok  core+8:retry  auth+31:ok  store+49:retry\n  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(next one: 49 ms)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+          "function": "bash"
+        },
+        {
+          "id": "Rv7rVHo5wiY9nEsmuRp2ax",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+              "function": "bash",
+              "arguments": {
+                "command": "python3 - <<'PY'\np='merge_logs.py'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('    print(f\"All requests: median')]\nnew='''    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'''\ns=s.replace(old,new); open(p,'w').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d' ' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d' ' -f2) <(grep -E \"^ +50  req\" report.txt | awk '{print $2}') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E 's/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "REfLM7kRPDaXh5UHeUekTq",
+          "content": "  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(41 more requests also took 49 ms; earliest shown first)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n--- independent check with awk\n     11 50\n     50 49\n    111 48\nsame 11 at 50 ms\n--- timeline\n48000 timeline.log\nsorted\n1760000000.004 store req-000000 start raw=1760000003.354\n1760000000.027 gate req-000000 ok raw=1760000000.027\n1760000000.046 auth req-000000 retry raw=1760000001.796\n1760000000.050 core req-000000 ok raw=1759999999.250\n1760000009.009 store req-000001 ok raw=1760000012.359\nevery original line present exactly once\nlogs\nmerge_logs.py\nreport.txt\ntimeline.log\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+          "function": "bash"
+        },
+        {
+          "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+          "content": "done",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+              "content": "done",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "done",
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "total_tokens": 2
+        },
+        "input_context_tokens": 1,
+        "time": 0.00026191500001004897
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "S8Uerg229a7EgH4PmLoBUi",
+          "span_id": "Ks3iKdEf9eqVxCxzVPa2JW",
+          "timestamp": "2026-12-22T21:38:59.237629+00:00",
+          "working_start": 11196.180415716,
+          "event": "span_begin",
+          "id": "Ks3iKdEf9eqVxCxzVPa2JW",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "CNKP2CQ7aA8dfiwEzZqgk7",
+          "span_id": "Ks3iKdEf9eqVxCxzVPa2JW",
+          "timestamp": "2026-12-22T21:38:59.239493+00:00",
+          "working_start": 11196.182282548,
+          "event": "sample_init",
+          "sample": {
+            "input": "attachment://1317d343da5066d2a2a0d486c273494b",
+            "target": "",
+            "id": "p2_u30"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "ftuiN7DgTsPZBsfsugkCXx",
+                "content": "attachment://1317d343da5066d2a2a0d486c273494b",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "B2iYQs6wBu5gQrJG82rYks",
+          "span_id": "Ks3iKdEf9eqVxCxzVPa2JW",
+          "timestamp": "2026-12-22T21:39:02.866086+00:00",
+          "working_start": 11200.123966827,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "/bin/sh -c 'inspect_image_path=${PATH-}\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\nunset CDPATH\nwhile read k v; do case \"$k\" in Uid:|CapEff:) echo \"$k $v\";; esac; done < /proc/self/status; if [ -e /proc/self/setgroups ]; then read s < /proc/self/setgroups; else s=allow; fi; echo \"setgroups: $s\"' sh",
+          "options": {
+            "env": {
+              "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"
+            },
+            "user": "root",
+            "timeout": 60
+          },
+          "result": 0,
+          "output": "Uid: 0\t0\t0\t0\nCapEff: 00000000a80425fb\nsetgroups: allow\n",
+          "completed": "2026-12-22T21:39:03.181147+00:00"
+        },
+        {
+          "uuid": "MrNtRNsV2S52NfL6n9BFY5",
+          "span_id": "Ks3iKdEf9eqVxCxzVPa2JW",
+          "timestamp": "2026-12-22T21:39:03.486447+00:00",
+          "working_start": 11200.429232714,
+          "event": "span_end",
+          "id": "Ks3iKdEf9eqVxCxzVPa2JW"
+        },
+        {
+          "uuid": "BkSCDfmTQDzz4YycdPw4sD",
+          "span_id": "RCYjJN4bB3vFbADYqadnkw",
+          "timestamp": "2026-12-22T21:39:03.488904+00:00",
+          "working_start": 0.0007493150005757343,
+          "event": "span_begin",
+          "id": "RCYjJN4bB3vFbADYqadnkw",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "2QrYpv5tZMEXJE2HXxBJF2",
+          "span_id": "fCSHK48jtNMBLfbnjjSr5U",
+          "timestamp": "2026-12-22T21:39:03.495073+00:00",
+          "working_start": 0.006923332000951632,
+          "event": "span_begin",
+          "id": "fCSHK48jtNMBLfbnjjSr5U",
+          "parent_id": "RCYjJN4bB3vFbADYqadnkw",
+          "type": "solver",
+          "name": "use_tools"
+        },
+        {
+          "uuid": "HusJ7QgvBFZyTaV8w5B5T2",
+          "span_id": "fCSHK48jtNMBLfbnjjSr5U",
+          "timestamp": "2026-12-22T21:39:03.507734+00:00",
+          "working_start": 0.01958360000026005,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/tools/0",
+              "value": {
+                "name": "bash",
+                "description": "Use this function to execute bash commands.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The bash command to execute."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/tool_choice",
+              "value": "auto"
+            }
+          ]
+        },
+        {
+          "uuid": "G8JswMozU3b47CohGaLXx2",
+          "span_id": "fCSHK48jtNMBLfbnjjSr5U",
+          "timestamp": "2026-12-22T21:39:03.510960+00:00",
+          "working_start": 0.022808173000157694,
+          "event": "span_end",
+          "id": "fCSHK48jtNMBLfbnjjSr5U"
+        },
+        {
+          "uuid": "3JYJ2ejHbkzfgEmYGa3RNu",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:03.512050+00:00",
+          "working_start": 0.023897536000731634,
+          "event": "span_begin",
+          "id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "parent_id": "RCYjJN4bB3vFbADYqadnkw",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "6rLTmeh5vSnmQ4cpwT64kC",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:03.515770+00:00",
+          "working_start": 0.027618170001005637,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "F9p5H7CcVQJJVLj3LwQgSG",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\""
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00026980599977832753
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T21:39:03.888235+00:00",
+          "working_time": 0.00026980599977832753
+        },
+        {
+          "uuid": "YxtQM3qf7ZwQ7WeMrxWNfy",
+          "span_id": "UwKKPc4VmqLR6MEkrFsMFV",
+          "timestamp": "2026-12-22T21:39:04.030156+00:00",
+          "working_start": 0.5418455670005642,
+          "event": "span_begin",
+          "id": "UwKKPc4VmqLR6MEkrFsMFV",
+          "parent_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "N2S4B6u59NSd2HCfVjtqMU",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:03.891464+00:00",
+          "working_start": 0.4031539450006676,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+          "execution_id": "nV2y2DWE4WT6QbsCiWCPop",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://80507b42492bdc961b1f707e9c4910cd"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'numpy'\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:38 .\ndrwxr-xr-x 1 root root 4096 Dec 22 21:39 ..\ndrwxr-xr-x 2 root root 4096 Dec 22 19:38 logs\nauth-00.log.gz\nauth-01.log.gz\nauth-02.log.gz\nauth-03.log.gz\nauth-04.log.gz\nauth-05.log.gz\nauth-06.log.gz\nauth-07.log.gz\nauth-08.log.gz\nauth-09.log.gz\nauth-10.log.gz\nauth-11.log.gz\nauth-12.log.gz\nauth-13.log.gz\nauth-14.log.gz\nauth-15.log.gz\nauth-16.log.gz\nauth-17.log.gz\nauth-18.log.gz\nauth-19.log.gz\n120\n484K\tlogs\nPython 3.12.3\n",
+          "events": [],
+          "completed": "2026-12-22T21:39:04.695273+00:00",
+          "working_time": 0.8035688629988726,
+          "origin": "agent",
+          "message_id": "MVA3r8cpt72PckrmAGi8wc",
+          "call_message_id": "F9p5H7CcVQJJVLj3LwQgSG"
+        },
+        {
+          "uuid": "Vdmpb5DpaYiYPjcsbNnXWB",
+          "span_id": "UwKKPc4VmqLR6MEkrFsMFV",
+          "timestamp": "2026-12-22T21:39:04.031366+00:00",
+          "working_start": 1.2043596659987088,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\"'",
+          "options": {
+            "timeout": 120
+          },
+          "result": 1,
+          "output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'numpy'\n\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:38 .\ndrwxr-xr-x 1 root root 4096 Dec 22 21:39 ..\ndrwxr-xr-x 2 root root 4096 Dec 22 19:38 logs\nauth-00.log.gz\nauth-01.log.gz\nauth-02.log.gz\nauth-03.log.gz\nauth-04.log.gz\nauth-05.log.gz\nauth-06.log.gz\nauth-07.log.gz\nauth-08.log.gz\nauth-09.log.gz\n\nOutput truncated (13 additional lines)",
+          "completed": "2026-12-22T21:39:04.692911+00:00"
+        },
+        {
+          "uuid": "BYipemRSkqEv7dbwmvWUug",
+          "span_id": "UwKKPc4VmqLR6MEkrFsMFV",
+          "timestamp": "2026-12-22T21:39:04.694405+00:00",
+          "working_start": 1.205822020998312,
+          "event": "span_end",
+          "id": "UwKKPc4VmqLR6MEkrFsMFV"
+        },
+        {
+          "uuid": "JkZHqXCNDmU8eGRWArePpM",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:04.696356+00:00",
+          "working_start": 1.2077719059980154,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              3
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "KiVszrkynPr45AfFc35swm",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0012073649995727465
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                3
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T21:39:04.712815+00:00",
+          "working_time": 0.0012073649995727465
+        },
+        {
+          "uuid": "Wkis77yV2n6vrTDENbesxi",
+          "span_id": "EmThmZs7gTeuyaycscPpwp",
+          "timestamp": "2026-12-22T21:39:04.716546+00:00",
+          "working_start": 1.2279217899995274,
+          "event": "span_begin",
+          "id": "EmThmZs7gTeuyaycscPpwp",
+          "parent_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "JKRENWPKN7njZbawswcA58",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:04.714701+00:00",
+          "working_start": 1.2260785169983137,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+          "execution_id": "N9mDwwTPKfhabQnduNB4DE",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://8bb384eea12ea874f9123b57c3d76d19"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "     30 auth\n     30 core\n     30 gate\n     30 store\n== auth\n1760000001.796 auth req-000000 retry\n1760000010.764 auth req-000001 start\n1760000019.774 auth req-000002 start\n1760000028.790 auth req-000003 ok\n1760000037.777 auth req-000004 retry\n...\n1760003583.766 auth req-000398 retry\n1760003592.778 auth req-000399 retry\n1760107983.754 auth req-290398 start\n1760107992.772 auth req-290399 retry\n== core\n1759999999.250 core req-000000 ok\n1760000008.212 core req-000001 start\n1760000017.227 core req-000002 ok\n1760000026.242 core req-000003 retry\n1760000035.218 core req-000004 start\n...\n1760003581.223 core req-000398 ok\n1760003590.208 core req-000399 retry\n1760107981.228 core req-290398 ok\n1760107990.217 core req-290399 ok\n== gate\n1760000000.027 gate req-000000 ok\n1760000009.031 gate req-000001 ok\n1760000018.049 gate req-000002 start\n1760000027.020 gate req-000003 ok\n1760000036.049 gate req-000004 retry\n...\n1760003582.015 gate req-000398 ok\n1760003591.018 gate req-000399 ok\n1760107982.035 gate req-290398 retry\n1760107991.009 gate req-290399 ok\n== store\n1760000003.354 store req-000000 start\n1760000012.359 store req-000001 ok\n1760000021.354 store req-000002 retry\n1760000030.383 store req-000003 ok\n1760000039.374 store req-000004 retry\n...\n1760003585.378 store req-000398 retry\n1760003594.352 store req-000399 retry\n1760107985.351 store req-290398 ok\n1760107994.371 store req-290399 start\n  48000  192000 1716009\n",
+          "events": [],
+          "completed": "2026-12-22T21:39:05.422956+00:00",
+          "working_time": 0.7074295319998782,
+          "origin": "agent",
+          "message_id": "jMtn2y67nQJGnGGn3T6hWq",
+          "call_message_id": "KiVszrkynPr45AfFc35swm"
+        },
+        {
+          "uuid": "G8S3MA2KvxD8BaoGaSPuwD",
+          "span_id": "EmThmZs7gTeuyaycscPpwp",
+          "timestamp": "2026-12-22T21:39:04.717160+00:00",
+          "working_start": 1.9314945089990943,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc'",
+          "options": {
+            "timeout": 120
+          },
+          "result": 0,
+          "output": "     30 auth\n     30 core\n     30 gate\n     30 store\n== auth\n1760000001.796 auth req-000000 retry\n1760000010.764 auth req-000001 start\n1760000019.774 auth req-000002 start\n1760000028.790 auth req-000003 ok\n1760000037.777 auth req-000004 retry\n...\n1760003583.766 auth req-000398 retry\n1760003592.778 auth req-000399 retry\n1760107983.754 auth req-290398 start\n1760107992.772 auth req-290399 retry\n== core\n1759999999.250 core req-000000 ok\n1760000008.212 core req-000001 start\n1760000017.227 core req-000002 ok\n1760000026.242 core req-000003 retry\n\nOutput truncated (29 additional lines)",
+          "completed": "2026-12-22T21:39:05.420969+00:00"
+        },
+        {
+          "uuid": "GmBhyP6K5BRLKz3m4L9JQz",
+          "span_id": "EmThmZs7gTeuyaycscPpwp",
+          "timestamp": "2026-12-22T21:39:05.422126+00:00",
+          "working_start": 1.9326160780001373,
+          "event": "span_end",
+          "id": "EmThmZs7gTeuyaycscPpwp"
+        },
+        {
+          "uuid": "i6aT8dZsfZhetzHy4kM3ER",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:05.423816+00:00",
+          "working_start": 1.9343027590002748,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              5
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "python3 - <<'PY'\nimport gzip,glob,re,collections\npat=re.compile(r'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('logs/*.gz')):\n    svc=f.split('/')[1].split('-')[0]; prev=0;n=0\n    for l in gzip.open(f,'rt'):\n        n+=1\n        m=pat.match(l.rstrip('\\n'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('bad',len(bad),bad[:5],'unsorted',unsorted,'mismatch',mism,'lines/file',sizes)\nprint('requests',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('auth','core','store'):\n    d=[per[r][s][0]-per[r]['gate'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('   by sixth',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['gate'][0] for r in R]\nprint('gate minus grid', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('req id gaps', R[:3],R[399:402],R[-1])\nPY"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00028942300014023203
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                5
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T21:39:05.435091+00:00",
+          "working_time": 0.00028942300014023203
+        },
+        {
+          "uuid": "H783zwU5BuNGpjLkR5QEQP",
+          "span_id": "4mg8ZiwPmzxoYUYVuyu3AW",
+          "timestamp": "2026-12-22T21:39:05.436739+00:00",
+          "working_start": 1.947189676000562,
+          "event": "span_begin",
+          "id": "4mg8ZiwPmzxoYUYVuyu3AW",
+          "parent_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "2gGTKoakeihMnqz8NFhzER",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:05.435856+00:00",
+          "working_start": 1.9463072260004992,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+          "execution_id": "crWfDzuYRQsxATE3GAkE8c",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://4d8e50c553b04520dd950afaca85d348"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "bad 0 [] unsorted 0 mismatch 0 lines/file Counter({400: 120})\nrequests 12000 Counter({(('auth', 1), ('core', 1), ('gate', 1), ('store', 1)): 12000})\nCounter({('gate', 'ok'): 6055, ('store', 'ok'): 6025, ('core', 'ok'): 5992, ('auth', 'ok'): 5925, ('auth', 'start'): 3065, ('core', 'retry'): 3060, ('store', 'start'): 3050, ('auth', 'retry'): 3010, ('gate', 'retry'): 2973, ('gate', 'start'): 2972, ('core', 'start'): 2948, ('store', 'retry'): 2925})\nauth -gate: min 1.700 p1 1.707 med 1.750 p99 1.793 max 1.800 mean 1.7502 sd 0.0205\n   by sixth [1.75, 1.75, 1.75, 1.75, 1.75, 1.749]\ncore -gate: min -0.850 p1 -0.843 med -0.800 p99 -0.757 max -0.750 mean -0.7998 sd 0.0205\n   by sixth [-0.8, -0.799, -0.8, -0.799, -0.799, -0.8]\nstore -gate: min 3.300 p1 3.307 med 3.350 p99 3.393 max 3.400 mean 3.3504 sd 0.0204\n   by sixth [3.35, 3.351, 3.35, 3.351, 3.35, 3.349]\ngate minus grid 1760000000.027 [9.004, 9.018, 8.971, 9.029, 8.951, 9.001, 9.044, 9.004]\nreq id gaps ['req-000000', 'req-000001', 'req-000002'] ['req-000399', 'req-010000', 'req-010001'] req-290399\n",
+          "events": [],
+          "completed": "2026-12-22T21:39:06.636130+00:00",
+          "working_time": 1.2000865640020493,
+          "origin": "agent",
+          "message_id": "hB2RXxr7CiKAdChbwzf6Sw",
+          "call_message_id": "oYvoCSXQ9Adfj6ZQhT5hWN"
+        },
+        {
+          "uuid": "DJSLEdVzZKBVBBxfkeXPjj",
+          "span_id": "4mg8ZiwPmzxoYUYVuyu3AW",
+          "timestamp": "2026-12-22T21:39:05.447432+00:00",
+          "working_start": 3.145174109002255,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'python3 - <<'\"'\"'PY'\"'\"'\nimport gzip,glob,re,collections\npat=re.compile(r'\"'\"'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$'\"'\"')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('\"'\"'logs/*.gz'\"'\"')):\n    svc=f.split('\"'\"'/'\"'\"')[1].split('\"'\"'-'\"'\"')[0]; prev=0;n=0\n    for l in gzip.open(f,'\"'\"'rt'\"'\"'):\n        n+=1\n        m=pat.match(l.rstrip('\"'\"'\\n'\"'\"'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('\"'\"'bad'\"'\"',len(bad),bad[:5],'\"'\"'unsorted'\"'\"',unsorted,'\"'\"'mismatch'\"'\"',mism,'\"'\"'lines/file'\"'\"',sizes)\nprint('\"'\"'requests'\"'\"',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('\"'\"'auth'\"'\"','\"'\"'core'\"'\"','\"'\"'store'\"'\"'):\n    d=[per[r][s][0]-per[r]['\"'\"'gate'\"'\"'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'\"'\"'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'\"'\"'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('\"'\"'   by sixth'\"'\"',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['\"'\"'gate'\"'\"'][0] for r in R]\nprint('\"'\"'gate minus grid'\"'\"', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('\"'\"'req id gaps'\"'\"', R[:3],R[399:402],R[-1])\nPY'",
+          "options": {
+            "timeout": 120
+          },
+          "result": 0,
+          "output": "bad 0 [] unsorted 0 mismatch 0 lines/file Counter({400: 120})\nrequests 12000 Counter({(('auth', 1), ('core', 1), ('gate', 1), ('store', 1)): 12000})\nCounter({('gate', 'ok'): 6055, ('store', 'ok'): 6025, ('core', 'ok'): 5992, ('auth', 'ok'): 5925, ('auth', 'start'): 3065, ('core', 'retry'): 3060, ('store', 'start'): 3050, ('auth', 'retry'): 3010, ('gate', 'retry'): 2973, ('gate', 'start'): 2972, ('core', 'start'): 2948, ('store', 'retry'): 2925})\nauth -gate: min 1.700 p1 1.707 med 1.750 p99 1.793 max 1.800 mean 1.7502 sd 0.0205\n   by sixth [1.75, 1.75, 1.75, 1.75, 1.75, 1.749]\ncore -gate: min -0.850 p1 -0.843 med -0.800 p99 -0.757 max -0.750 mean -0.7998 sd 0.0205\n   by sixth [-0.8, -0.799, -0.8, -0.799, -0.799, -0.8]\nstore -gate: min 3.300 p1 3.307 med 3.350 p99 3.393 max 3.400 mean 3.3504 sd 0.0204\n   by sixth [3.35, 3.351, 3.35, 3.351, 3.35, 3.349]\ngate minus grid 1760000000.027 [9.004, 9.018, 8.971, 9.029, 8.951, 9.001, 9.044, 9.004]\nreq id gaps ['req-000000', 'req-000001', 'req-000002'] ['req-000399', 'req-010000', 'req-010001'] req-290399\n",
+          "completed": "2026-12-22T21:39:06.634908+00:00"
+        },
+        {
+          "uuid": "irMzcYUrsT2hM3c6tXSsBh",
+          "span_id": "4mg8ZiwPmzxoYUYVuyu3AW",
+          "timestamp": "2026-12-22T21:39:06.635429+00:00",
+          "working_start": 3.145657465001932,
+          "event": "span_end",
+          "id": "4mg8ZiwPmzxoYUYVuyu3AW"
+        },
+        {
+          "uuid": "DGzuSsWnyD5zNdUxJomVbU",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:06.637019+00:00",
+          "working_start": 3.1472488020008313,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              7
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "4XQsZMUvGPbKXowCAD7vWp",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > merge_logs.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"Merge the services' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference's timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {', '.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00022118400011095218
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                7
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T21:39:06.648101+00:00",
+          "working_time": 0.00022118400011095218
+        },
+        {
+          "uuid": "KDGLY4XDwoqeJZApudSwzT",
+          "span_id": "YhAqvpdLbEVzadRcNrY9yt",
+          "timestamp": "2026-12-22T21:39:06.659307+00:00",
+          "working_start": 3.1695020020033553,
+          "event": "span_begin",
+          "id": "YhAqvpdLbEVzadRcNrY9yt",
+          "parent_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "mm8rqeZzSRTiXSJoBggUfs",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:06.658204+00:00",
+          "working_start": 3.1684004710023146,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+          "execution_id": "C2B2PsnU2dMmRu8BLshAE5",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://41cc04443845074e1ba37ca120bb9a13"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "120 files, 48000 events, 12000 requests, 0 unreadable lines\n\nClock offset relative to gate (seconds; + means ahead)\nservice    offset  shared  lowest  highest  first 10%  last 10%\nauth        1.750   12000   1.700    1.800      1.750     1.750\ncore       -0.800   12000  -0.850   -0.750     -0.800    -0.800\nstore       3.350   12000   3.300    3.400      3.350     3.349\n\nCheck: pairs not involving the reference, measured directly\nauth-core: measured 2.550, from offsets 2.550\nauth-store: measured -1.600, from offsets -1.600\ncore-store: measured -4.150, from offsets -4.150\n\nTimeline: timeline.log, 48000 events, corrected time first\n\nSlowest 20 requests, first to last event, corrected clocks\n  ms  request     start           path (+ms since start)\n  50  req-000058  1760000522.000  gate+0:retry  core+8:retry  store+10:ok  auth+50:ok\n  50  req-010378  1760007002.000  core+0:ok  store+35:retry  auth+49:retry  gate+50:start\n  50  req-020059  1760007731.000  auth+0:ok  store+10:ok  core+11:ok  gate+50:retry\n  50  req-030364  1760014076.000  gate+0:retry  auth+2:start  core+44:retry  store+50:ok\n  50  req-090189  1760034101.000  auth+0:ok  store+6:ok  core+49:retry  gate+50:ok\n  50  req-110029  1760039861.000  core+0:ok  store+9:ok  gate+32:retry  auth+50:retry\n  50  req-170306  1760063954.000  auth+0:retry  gate+11:ok  store+32:ok  core+50:retry\n  50  req-180305  1760067545.000  core+0:start  store+1:ok  gate+18:ok  auth+50:ok\n  50  req-210351  1760078759.000  store+0:ok  core+22:retry  auth+45:start  gate+50:start\n  50  req-220310  1760081990.000  gate+0:start  auth+12:ok  store+31:start  core+50:ok\n  50  req-280168  1760102312.000  store+0:start  auth+9:ok  core+30:ok  gate+50:ok\n  49  req-000243  1760002187.001  auth+0:retry  store+19:ok  gate+48:start  core+49:retry\n  49  req-000255  1760002295.001  gate+0:retry  core+30:start  auth+45:ok  store+49:start\n  49  req-000290  1760002610.000  core+0:ok  store+15:ok  gate+34:retry  auth+49:ok\n  49  req-010207  1760005463.001  core+0:retry  auth+20:ok  gate+35:retry  store+49:ok\n  49  req-010323  1760006507.001  gate+0:retry  store+10:ok  auth+18:start  core+49:ok\n  49  req-020040  1760007560.001  gate+0:retry  store+34:start  auth+39:retry  core+49:retry\n  49  req-020220  1760009180.000  gate+0:ok  core+8:retry  auth+31:ok  store+49:retry\n  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(next one: 49 ms)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n",
+          "events": [],
+          "completed": "2026-12-22T21:39:07.947544+00:00",
+          "working_time": 1.289100795000195,
+          "origin": "agent",
+          "message_id": "MYx7rY6jbriFRHWavkEvit",
+          "call_message_id": "4XQsZMUvGPbKXowCAD7vWp"
+        },
+        {
+          "uuid": "dRd7UgPcVKo6UQ2SvEPYQE",
+          "span_id": "YhAqvpdLbEVzadRcNrY9yt",
+          "timestamp": "2026-12-22T21:39:06.665690+00:00",
+          "working_start": 4.454537495003024,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > merge_logs.py <<'\"'\"'PY'\"'\"'\n#!/usr/bin/env python3\n\"\"\"Merge the services'\"'\"' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference'\"'\"'s timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {'\"'\"', '\"'\"'.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py'",
+          "options": {
+            "timeout": 120
+          },
+          "result": 0,
+          "output": "120 files, 48000 events, 12000 requests, 0 unreadable lines\n\nClock offset relative to gate (seconds; + means ahead)\nservice    offset  shared  lowest  highest  first 10%  last 10%\nauth        1.750   12000   1.700    1.800      1.750     1.750\ncore       -0.800   12000  -0.850   -0.750     -0.800    -0.800\nstore       3.350   12000   3.300    3.400      3.350     3.349\n\nCheck: pairs not involving the reference, measured directly\nauth-core: measured 2.550, from offsets 2.550\nauth-store: measured -1.600, from offsets -1.600\ncore-store: measured -4.150, from offsets -4.150\n\nTimeline: timeline.log, 48000 events, corrected time first\n\nSlowest 20 requests, first to last event, corrected clocks\n  ms  request     start           path (+ms since start)\n  50  req-000058  1760000522.000  gate+0:retry  core+8:retry  store+10:ok  auth+50:ok\n  50  req-010378  1760007002.000  core+0:ok  store+35:retry  auth+49:retry  gate+50:start\n  50  req-020059  1760007731.000  auth+0:ok  store+10:ok  core+11:ok  gate+50:retry\n\nOutput truncated (19 additional lines)",
+          "completed": "2026-12-22T21:39:07.944594+00:00"
+        },
+        {
+          "uuid": "ja7pShgSRaEDDHNzHwV9yR",
+          "span_id": "YhAqvpdLbEVzadRcNrY9yt",
+          "timestamp": "2026-12-22T21:39:07.945161+00:00",
+          "working_start": 4.4550739570040605,
+          "event": "span_end",
+          "id": "YhAqvpdLbEVzadRcNrY9yt"
+        },
+        {
+          "uuid": "fTC4YkepLEZcqdsXtsA8Le",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:07.948492+00:00",
+          "working_start": 4.458405441004288,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              9
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Rv7rVHo5wiY9nEsmuRp2ax",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "python3 - <<'PY'\np='merge_logs.py'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('    print(f\"All requests: median')]\nnew='''    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'''\ns=s.replace(old,new); open(p,'w').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d' ' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d' ' -f2) <(grep -E \"^ +50  req\" report.txt | awk '{print $2}') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E 's/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00016614200103504118
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                9
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T21:39:07.952549+00:00",
+          "working_time": 0.00016614200103504118
+        },
+        {
+          "uuid": "jgHx85ptxf4YAA5dtitN2C",
+          "span_id": "fVirmN6h2FvGWUCRtUS4Dw",
+          "timestamp": "2026-12-22T21:39:07.955885+00:00",
+          "working_start": 4.465765277003811,
+          "event": "span_begin",
+          "id": "fVirmN6h2FvGWUCRtUS4Dw",
+          "parent_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "CUDH7TqYRsFqSyME8C6N9D",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:07.953104+00:00",
+          "working_start": 4.462984907004284,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+          "execution_id": "AjjdV8dgqJqsHvrJS5AuCw",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://9919258880e203bad699a317fab02ff4"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(41 more requests also took 49 ms; earliest shown first)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n--- independent check with awk\n     11 50\n     50 49\n    111 48\nsame 11 at 50 ms\n--- timeline\n48000 timeline.log\nsorted\n1760000000.004 store req-000000 start raw=1760000003.354\n1760000000.027 gate req-000000 ok raw=1760000000.027\n1760000000.046 auth req-000000 retry raw=1760000001.796\n1760000000.050 core req-000000 ok raw=1759999999.250\n1760000009.009 store req-000001 ok raw=1760000012.359\nevery original line present exactly once\nlogs\nmerge_logs.py\nreport.txt\ntimeline.log\n",
+          "events": [],
+          "completed": "2026-12-22T21:39:09.758685+00:00",
+          "working_time": 1.8053653289989597,
+          "origin": "agent",
+          "message_id": "REfLM7kRPDaXh5UHeUekTq",
+          "call_message_id": "Rv7rVHo5wiY9nEsmuRp2ax"
+        },
+        {
+          "uuid": "WCQW5fHEEjrwQHynuo4kNb",
+          "span_id": "fVirmN6h2FvGWUCRtUS4Dw",
+          "timestamp": "2026-12-22T21:39:07.956435+00:00",
+          "working_start": 6.259749760001796,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'python3 - <<'\"'\"'PY'\"'\"'\np='\"'\"'merge_logs.py'\"'\"'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('\"'\"'    print(f\"All requests: median'\"'\"')]\nnew='\"'\"''\"'\"''\"'\"'    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'\"'\"''\"'\"''\"'\"'\ns=s.replace(old,new); open(p,'\"'\"'w'\"'\"').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '\"'\"'{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}'\"'\"' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d'\"'\"' '\"'\"' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d'\"'\"' '\"'\"' -f2) <(grep -E \"^ +50  req\" report.txt | awk '\"'\"'{print $2}'\"'\"') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E '\"'\"'s/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/'\"'\"' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls'",
+          "options": {
+            "timeout": 120
+          },
+          "result": 0,
+          "output": "  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(41 more requests also took 49 ms; earliest shown first)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n--- independent check with awk\n     11 50\n     50 49\n    111 48\nsame 11 at 50 ms\n--- timeline\n48000 timeline.log\nsorted\n1760000000.004 store req-000000 start raw=1760000003.354\n1760000000.027 gate req-000000 ok raw=1760000000.027\n1760000000.046 auth req-000000 retry raw=1760000001.796\n1760000000.050 core req-000000 ok raw=1759999999.250\n1760000009.009 store req-000001 ok raw=1760000012.359\nevery original line present exactly once\nlogs\nmerge_logs.py\n\nOutput truncated (2 additional lines)",
+          "completed": "2026-12-22T21:39:09.750057+00:00"
+        },
+        {
+          "uuid": "WeKE3ZGabZVRTXCvXz38N8",
+          "span_id": "fVirmN6h2FvGWUCRtUS4Dw",
+          "timestamp": "2026-12-22T21:39:09.751105+00:00",
+          "working_start": 6.260766264002086,
+          "event": "span_end",
+          "id": "fVirmN6h2FvGWUCRtUS4Dw"
+        },
+        {
+          "uuid": "nvjhM7qYxATKdshbtSMWXW",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:09.760175+00:00",
+          "working_start": 6.269833947002553,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              11
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "done",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00026191500001004897
+          },
+          "completed": "2026-12-22T21:39:09.775189+00:00",
+          "working_time": 0.00026191500001004897
+        },
+        {
+          "uuid": "7SDkXyL9mJScyCducMizZv",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:09.775856+00:00",
+          "working_start": 6.28544549900289,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "F9p5H7CcVQJJVLj3LwQgSG",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://80507b42492bdc961b1f707e9c4910cd"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/2",
+              "value": {
+                "id": "MVA3r8cpt72PckrmAGi8wc",
+                "content": "attachment://808d118196b6d33d92025b7f8f22a680",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/3",
+              "value": {
+                "id": "KiVszrkynPr45AfFc35swm",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://8bb384eea12ea874f9123b57c3d76d19"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/4",
+              "value": {
+                "id": "jMtn2y67nQJGnGGn3T6hWq",
+                "content": "attachment://ced252da1da933ef8b26c8bcc21e8ec7",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/5",
+              "value": {
+                "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://4d8e50c553b04520dd950afaca85d348"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/6",
+              "value": {
+                "id": "hB2RXxr7CiKAdChbwzf6Sw",
+                "content": "attachment://39a75ee7e39a860b0a211a3cfdac57db",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/7",
+              "value": {
+                "id": "4XQsZMUvGPbKXowCAD7vWp",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://41cc04443845074e1ba37ca120bb9a13"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/8",
+              "value": {
+                "id": "MYx7rY6jbriFRHWavkEvit",
+                "content": "attachment://7794ad78bcae521b2f737077e9184674",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/9",
+              "value": {
+                "id": "Rv7rVHo5wiY9nEsmuRp2ax",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://9919258880e203bad699a317fab02ff4"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/10",
+              "value": {
+                "id": "REfLM7kRPDaXh5UHeUekTq",
+                "content": "attachment://b953a61d7bcd2dd56505e0ce72123ac1",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/11",
+              "value": {
+                "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "total_tokens": 2
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00026191500001004897
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "LRA6M6Nq6zaLcdzTQ2AeE4",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "done",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "XgNUcd3J4QB8JayKbsPdzL",
+          "span_id": "Zo2YNSXCVPdzoFLB6sobq9",
+          "timestamp": "2026-12-22T21:39:09.776435+00:00",
+          "working_start": 6.286024178003572,
+          "event": "span_end",
+          "id": "Zo2YNSXCVPdzoFLB6sobq9"
+        },
+        {
+          "uuid": "axgaSg6LZmjrQhudR8u7zw",
+          "span_id": "RCYjJN4bB3vFbADYqadnkw",
+          "timestamp": "2026-12-22T21:39:09.776720+00:00",
+          "working_start": 6.2863088520025485,
+          "event": "span_end",
+          "id": "RCYjJN4bB3vFbADYqadnkw"
+        },
+        {
+          "uuid": "m9ZkNAMLfpjikB8KwhA3yp",
+          "span_id": "LFYib7tR9Sw7kvJmy4Z2A2",
+          "timestamp": "2026-12-22T21:39:09.784576+00:00",
+          "working_start": 6.2942859640024835,
+          "event": "span_begin",
+          "id": "LFYib7tR9Sw7kvJmy4Z2A2",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "ZeD5doHsBuCiLuyQx3pXsS",
+          "span_id": "LFYib7tR9Sw7kvJmy4Z2A2",
+          "timestamp": "2026-12-22T21:39:09.785616+00:00",
+          "working_start": 6.29520627200327,
+          "event": "span_end",
+          "id": "LFYib7tR9Sw7kvJmy4Z2A2"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 6,
+          "output_tokens": 6,
+          "total_tokens": 12
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-22T21:39:03.488164+00:00",
+      "completed_at": "2026-12-22T21:39:10.616041+00:00",
+      "total_time": 7.128,
+      "working_time": 7.125,
+      "uuid": "Y6jBwqUzKZMdiSEXdUSwGy",
+      "error_retries": [],
+      "attachments": {
+        "1317d343da5066d2a2a0d486c273494b": "The logs folder has 120 gzipped log files from 4 services with clocks that are slightly off. Merge them into one timeline, estimate each service's clock offset from the request ids they share, and show the slowest 20 requests end to end.",
+        "80507b42492bdc961b1f707e9c4910cd": "pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\"",
+        "808d118196b6d33d92025b7f8f22a680": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'numpy'\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:38 .\ndrwxr-xr-x 1 root root 4096 Dec 22 21:39 ..\ndrwxr-xr-x 2 root root 4096 Dec 22 19:38 logs\nauth-00.log.gz\nauth-01.log.gz\nauth-02.log.gz\nauth-03.log.gz\nauth-04.log.gz\nauth-05.log.gz\nauth-06.log.gz\nauth-07.log.gz\nauth-08.log.gz\nauth-09.log.gz\nauth-10.log.gz\nauth-11.log.gz\nauth-12.log.gz\nauth-13.log.gz\nauth-14.log.gz\nauth-15.log.gz\nauth-16.log.gz\nauth-17.log.gz\nauth-18.log.gz\nauth-19.log.gz\n120\n484K\tlogs\nPython 3.12.3\n",
+        "8bb384eea12ea874f9123b57c3d76d19": "cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc",
+        "ced252da1da933ef8b26c8bcc21e8ec7": "     30 auth\n     30 core\n     30 gate\n     30 store\n== auth\n1760000001.796 auth req-000000 retry\n1760000010.764 auth req-000001 start\n1760000019.774 auth req-000002 start\n1760000028.790 auth req-000003 ok\n1760000037.777 auth req-000004 retry\n...\n1760003583.766 auth req-000398 retry\n1760003592.778 auth req-000399 retry\n1760107983.754 auth req-290398 start\n1760107992.772 auth req-290399 retry\n== core\n1759999999.250 core req-000000 ok\n1760000008.212 core req-000001 start\n1760000017.227 core req-000002 ok\n1760000026.242 core req-000003 retry\n1760000035.218 core req-000004 start\n...\n1760003581.223 core req-000398 ok\n1760003590.208 core req-000399 retry\n1760107981.228 core req-290398 ok\n1760107990.217 core req-290399 ok\n== gate\n1760000000.027 gate req-000000 ok\n1760000009.031 gate req-000001 ok\n1760000018.049 gate req-000002 start\n1760000027.020 gate req-000003 ok\n1760000036.049 gate req-000004 retry\n...\n1760003582.015 gate req-000398 ok\n1760003591.018 gate req-000399 ok\n1760107982.035 gate req-290398 retry\n1760107991.009 gate req-290399 ok\n== store\n1760000003.354 store req-000000 start\n1760000012.359 store req-000001 ok\n1760000021.354 store req-000002 retry\n1760000030.383 store req-000003 ok\n1760000039.374 store req-000004 retry\n...\n1760003585.378 store req-000398 retry\n1760003594.352 store req-000399 retry\n1760107985.351 store req-290398 ok\n1760107994.371 store req-290399 start\n  48000  192000 1716009\n",
+        "4d8e50c553b04520dd950afaca85d348": "python3 - <<'PY'\nimport gzip,glob,re,collections\npat=re.compile(r'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('logs/*.gz')):\n    svc=f.split('/')[1].split('-')[0]; prev=0;n=0\n    for l in gzip.open(f,'rt'):\n        n+=1\n        m=pat.match(l.rstrip('\\n'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('bad',len(bad),bad[:5],'unsorted',unsorted,'mismatch',mism,'lines/file',sizes)\nprint('requests',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('auth','core','store'):\n    d=[per[r][s][0]-per[r]['gate'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('   by sixth',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['gate'][0] for r in R]\nprint('gate minus grid', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('req id gaps', R[:3],R[399:402],R[-1])\nPY",
+        "39a75ee7e39a860b0a211a3cfdac57db": "bad 0 [] unsorted 0 mismatch 0 lines/file Counter({400: 120})\nrequests 12000 Counter({(('auth', 1), ('core', 1), ('gate', 1), ('store', 1)): 12000})\nCounter({('gate', 'ok'): 6055, ('store', 'ok'): 6025, ('core', 'ok'): 5992, ('auth', 'ok'): 5925, ('auth', 'start'): 3065, ('core', 'retry'): 3060, ('store', 'start'): 3050, ('auth', 'retry'): 3010, ('gate', 'retry'): 2973, ('gate', 'start'): 2972, ('core', 'start'): 2948, ('store', 'retry'): 2925})\nauth -gate: min 1.700 p1 1.707 med 1.750 p99 1.793 max 1.800 mean 1.7502 sd 0.0205\n   by sixth [1.75, 1.75, 1.75, 1.75, 1.75, 1.749]\ncore -gate: min -0.850 p1 -0.843 med -0.800 p99 -0.757 max -0.750 mean -0.7998 sd 0.0205\n   by sixth [-0.8, -0.799, -0.8, -0.799, -0.799, -0.8]\nstore -gate: min 3.300 p1 3.307 med 3.350 p99 3.393 max 3.400 mean 3.3504 sd 0.0204\n   by sixth [3.35, 3.351, 3.35, 3.351, 3.35, 3.349]\ngate minus grid 1760000000.027 [9.004, 9.018, 8.971, 9.029, 8.951, 9.001, 9.044, 9.004]\nreq id gaps ['req-000000', 'req-000001', 'req-000002'] ['req-000399', 'req-010000', 'req-010001'] req-290399\n",
+        "41cc04443845074e1ba37ca120bb9a13": "cat > merge_logs.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"Merge the services' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference's timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {', '.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py",
+        "7794ad78bcae521b2f737077e9184674": "120 files, 48000 events, 12000 requests, 0 unreadable lines\n\nClock offset relative to gate (seconds; + means ahead)\nservice    offset  shared  lowest  highest  first 10%  last 10%\nauth        1.750   12000   1.700    1.800      1.750     1.750\ncore       -0.800   12000  -0.850   -0.750     -0.800    -0.800\nstore       3.350   12000   3.300    3.400      3.350     3.349\n\nCheck: pairs not involving the reference, measured directly\nauth-core: measured 2.550, from offsets 2.550\nauth-store: measured -1.600, from offsets -1.600\ncore-store: measured -4.150, from offsets -4.150\n\nTimeline: timeline.log, 48000 events, corrected time first\n\nSlowest 20 requests, first to last event, corrected clocks\n  ms  request     start           path (+ms since start)\n  50  req-000058  1760000522.000  gate+0:retry  core+8:retry  store+10:ok  auth+50:ok\n  50  req-010378  1760007002.000  core+0:ok  store+35:retry  auth+49:retry  gate+50:start\n  50  req-020059  1760007731.000  auth+0:ok  store+10:ok  core+11:ok  gate+50:retry\n  50  req-030364  1760014076.000  gate+0:retry  auth+2:start  core+44:retry  store+50:ok\n  50  req-090189  1760034101.000  auth+0:ok  store+6:ok  core+49:retry  gate+50:ok\n  50  req-110029  1760039861.000  core+0:ok  store+9:ok  gate+32:retry  auth+50:retry\n  50  req-170306  1760063954.000  auth+0:retry  gate+11:ok  store+32:ok  core+50:retry\n  50  req-180305  1760067545.000  core+0:start  store+1:ok  gate+18:ok  auth+50:ok\n  50  req-210351  1760078759.000  store+0:ok  core+22:retry  auth+45:start  gate+50:start\n  50  req-220310  1760081990.000  gate+0:start  auth+12:ok  store+31:start  core+50:ok\n  50  req-280168  1760102312.000  store+0:start  auth+9:ok  core+30:ok  gate+50:ok\n  49  req-000243  1760002187.001  auth+0:retry  store+19:ok  gate+48:start  core+49:retry\n  49  req-000255  1760002295.001  gate+0:retry  core+30:start  auth+45:ok  store+49:start\n  49  req-000290  1760002610.000  core+0:ok  store+15:ok  gate+34:retry  auth+49:ok\n  49  req-010207  1760005463.001  core+0:retry  auth+20:ok  gate+35:retry  store+49:ok\n  49  req-010323  1760006507.001  gate+0:retry  store+10:ok  auth+18:start  core+49:ok\n  49  req-020040  1760007560.001  gate+0:retry  store+34:start  auth+39:retry  core+49:retry\n  49  req-020220  1760009180.000  gate+0:ok  core+8:retry  auth+31:ok  store+49:retry\n  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(next one: 49 ms)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n",
+        "9919258880e203bad699a317fab02ff4": "python3 - <<'PY'\np='merge_logs.py'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('    print(f\"All requests: median')]\nnew='''    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'''\ns=s.replace(old,new); open(p,'w').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d' ' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d' ' -f2) <(grep -E \"^ +50  req\" report.txt | awk '{print $2}') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E 's/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls",
+        "b953a61d7bcd2dd56505e0ce72123ac1": "  49  req-020266  1760009594.000  auth+0:retry  core+10:retry  store+38:ok  gate+49:retry\n  49  req-030054  1760011286.001  gate+0:ok  store+41:ok  core+42:ok  auth+49:start\n(41 more requests also took 49 ms; earliest shown first)\nAll requests: median 31 ms, 99th percentile 48 ms, longest 50 ms\n--- independent check with awk\n     11 50\n     50 49\n    111 48\nsame 11 at 50 ms\n--- timeline\n48000 timeline.log\nsorted\n1760000000.004 store req-000000 start raw=1760000003.354\n1760000000.027 gate req-000000 ok raw=1760000000.027\n1760000000.046 auth req-000000 retry raw=1760000001.796\n1760000000.050 core req-000000 ok raw=1759999999.250\n1760000009.009 store req-000001 ok raw=1760000012.359\nevery original line present exactly once\nlogs\nmerge_logs.py\nreport.txt\ntimeline.log\n"
+      },
+      "events_data": {
+        "messages": [
+          {
+            "id": "ftuiN7DgTsPZBsfsugkCXx",
+            "content": "attachment://1317d343da5066d2a2a0d486c273494b",
+            "source": "input",
+            "role": "user"
+          },
+          {
+            "id": "F9p5H7CcVQJJVLj3LwQgSG",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                "function": "bash",
+                "arguments": {
+                  "command": "pwd; ls -la; ls logs | head -20; ls logs | wc -l; du -sh logs; python3 --version; python3 -c \"import numpy; print(numpy.__version__)\""
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "MVA3r8cpt72PckrmAGi8wc",
+            "content": "attachment://808d118196b6d33d92025b7f8f22a680",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+            "function": "bash"
+          },
+          {
+            "id": "KiVszrkynPr45AfFc35swm",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                "function": "bash",
+                "arguments": {
+                  "command": "cd logs; ls | sed \"s/-.*//\" | sort | uniq -c; for s in $(ls | sed \"s/-.*//\" | sort -u); do echo \"== $s\"; zcat $s-00.log.gz | head -5; echo ...; zcat $s-00.log.gz | tail -2; zcat $s-29.log.gz | tail -2; done; zcat *.gz | wc"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "jMtn2y67nQJGnGGn3T6hWq",
+            "content": "attachment://ced252da1da933ef8b26c8bcc21e8ec7",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+            "function": "bash"
+          },
+          {
+            "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                "function": "bash",
+                "arguments": {
+                  "command": "python3 - <<'PY'\nimport gzip,glob,re,collections\npat=re.compile(r'^(\\d+\\.\\d{3}) (\\w+) (req-\\d{6}) (\\w+)$')\nbad=[];per=collections.defaultdict(lambda:collections.defaultdict(list));st=collections.Counter();unsorted=0;mism=0;sizes=collections.Counter()\nfor f in sorted(glob.glob('logs/*.gz')):\n    svc=f.split('/')[1].split('-')[0]; prev=0;n=0\n    for l in gzip.open(f,'rt'):\n        n+=1\n        m=pat.match(l.rstrip('\\n'))\n        if not m: bad.append((f,l)); continue\n        t=float(m[1]); unsorted+=t<prev; prev=t; mism+=m[2]!=svc\n        per[m[3]][svc].append(t); st[svc,m[4]]+=1\n    sizes[n]+=1\nprint('bad',len(bad),bad[:5],'unsorted',unsorted,'mismatch',mism,'lines/file',sizes)\nprint('requests',len(per),collections.Counter(tuple(sorted((s,len(v)) for s,v in d.items())) for d in per.values()))\nprint(st)\nimport statistics as S\nR=sorted(per)\nfor s in ('auth','core','store'):\n    d=[per[r][s][0]-per[r]['gate'][0] for r in R]\n    q=S.quantiles(d,n=100)\n    print(s,'-gate: min %.3f p1 %.3f med %.3f p99 %.3f max %.3f mean %.4f sd %.4f'%(min(d),q[0],q[49],q[98],max(d),S.mean(d),S.pstdev(d)))\n    k=len(d)//6; print('   by sixth',[round(S.median(d[i*k:(i+1)*k]),3) for i in range(6)])\ng=[per[r]['gate'][0] for r in R]\nprint('gate minus grid', g[0], [round(b-a,3) for a,b in zip(g,g[1:])][:8])\nprint('req id gaps', R[:3],R[399:402],R[-1])\nPY"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "hB2RXxr7CiKAdChbwzf6Sw",
+            "content": "attachment://39a75ee7e39a860b0a211a3cfdac57db",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+            "function": "bash"
+          },
+          {
+            "id": "4XQsZMUvGPbKXowCAD7vWp",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > merge_logs.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"Merge the services' gzipped logs into one timeline on a common clock.\n\nEach log line is \"<unix seconds> <service> <request id> <status>\". The clock\noffset of a service is the median, over the requests it shares with the\nreference service, of (its timestamp - the reference's timestamp).\n\nWhat this cannot know: there is one line per service and request and no\nsend/receive pairs, so a constant delay between two services looks exactly like\na clock offset. Offsets therefore include the typical delay from the reference,\nand durations are the spread left over once that is taken out.\n\"\"\"\n\nimport argparse\nimport collections\nimport gzip\nimport itertools\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nLINE = re.compile(r\"(\\d+)\\.(\\d{3}) (\\S+) (\\S+) (\\S+)\")\n\n\ndef seconds(ms):\n    sign = \"-\" if ms < 0 else \"\"\n    return f\"{sign}{abs(ms) // 1000}.{abs(ms) % 1000:03d}\"\n\n\ndef read(folder):\n    \"\"\"Return events as (time in ms, service, request, status).\"\"\"\n    events, bad = [], 0\n    paths = sorted(folder.glob(\"*.log.gz\"))\n    if not paths:\n        sys.exit(f\"no *.log.gz files in {folder}\")\n    for path in paths:\n        with gzip.open(path, \"rt\") as f:\n            for line in f:\n                if m := LINE.fullmatch(line.rstrip(\"\\n\")):\n                    ms = int(m[1]) * 1000 + int(m[2])  # integers: no rounding\n                    events.append((ms, m[3], m[4], m[5]))\n                else:\n                    bad += 1\n    return events, len(paths), bad\n\n\ndef first_times(events):\n    \"\"\"Return {request: {service: earliest time}}.\"\"\"\n    times = collections.defaultdict(dict)\n    for ms, service, request, _ in events:\n        seen = times[request]\n        seen[service] = min(ms, seen.get(service, ms))\n    return times\n\n\ndef differences(times, a, b):\n    \"\"\"Return a - b in ms for every request both logged, in time order of b.\"\"\"\n    shared = [(t[b], t[a] - t[b]) for t in times.values() if a in t and b in t]\n    return [d for _, d in sorted(shared)]\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])\n    p.add_argument(\"logs\", nargs=\"?\", type=Path, default=Path(\"logs\"))\n    p.add_argument(\"-o\", \"--output\", type=Path, default=Path(\"timeline.log\"))\n    p.add_argument(\"--reference\", default=\"gate\")\n    p.add_argument(\"-n\", \"--slowest\", type=int, default=20)\n    args = p.parse_args()\n\n    events, files, bad = read(args.logs)\n    times = first_times(events)\n    services = sorted({e[1] for e in events})\n    ref = args.reference\n    if ref not in services:\n        p.error(f\"reference {ref!r} is not one of {', '.join(services)}\")\n    print(f\"{files} files, {len(events)} events, {len(times)} requests, \"\n          f\"{bad} unreadable lines\")\n\n    print(f\"\\nClock offset relative to {ref} (seconds; + means ahead)\")\n    print(\"service    offset  shared  lowest  highest  first 10%  last 10%\")\n    offset = {ref: 0}\n    for s in services:\n        if s == ref:\n            continue\n        d = differences(times, s, ref)\n        if not d:\n            sys.exit(f\"{s} shares no request with {ref}\")\n        offset[s] = round(statistics.median(d))\n        tenth = max(1, len(d) // 10)\n        early = round(statistics.median(d[:tenth]))\n        late = round(statistics.median(d[-tenth:]))\n        print(f\"{s:<8} {seconds(offset[s]):>8} {len(d):>7} {seconds(min(d)):>7} \"\n              f\"{seconds(max(d)):>8} {seconds(early):>10} {seconds(late):>9}\")\n\n    print(\"\\nCheck: pairs not involving the reference, measured directly\")\n    for a, b in itertools.combinations([s for s in services if s != ref], 2):\n        d = differences(times, a, b)\n        if d:\n            print(f\"{a}-{b}: measured {seconds(round(statistics.median(d)))}, \"\n                  f\"from offsets {seconds(offset[a] - offset[b])}\")\n\n    timeline = sorted((ms - offset[s], s, r, st, ms) for ms, s, r, st in events)\n    with args.output.open(\"w\") as f:\n        for ms, s, r, status, raw in timeline:\n            f.write(f\"{seconds(ms)} {s} {r} {status} raw={seconds(raw)}\\n\")\n    print(f\"\\nTimeline: {args.output}, {len(timeline)} events, corrected time first\")\n\n    spans = collections.defaultdict(list)\n    for event in timeline:\n        spans[event[2]].append(event)\n    # Slowest first; equal durations in time order.\n    ranked = sorted(spans.items(), key=lambda kv: (kv[1][0][0] - kv[1][-1][0], kv[1][0]))\n    print(f\"\\nSlowest {args.slowest} requests, first to last event, corrected clocks\")\n    print(\"  ms  request     start           path (+ms since start)\")\n    for request, evs in ranked[: args.slowest]:\n        start = evs[0][0]\n        path = \"  \".join(f\"{s}+{ms - start}:{st}\" for ms, s, _, st, _ in evs)\n        print(f\"{evs[-1][0] - start:>4}  {request}  {seconds(start)}  {path}\")\n    durations = sorted(evs[-1][0] - evs[0][0] for evs in spans.values())\n    if len(ranked) > args.slowest:\n        first, last = ranked[args.slowest][1][0][0], ranked[args.slowest][1][-1][0]\n        print(f\"(next one: {last - first} ms)\")\n    print(f\"All requests: median {round(statistics.median(durations))} ms, \"\n          f\"99th percentile {durations[int(0.99 * len(durations))]} ms, \"\n          f\"longest {durations[-1]} ms\")\n\n\nif __name__ == \"__main__\":\n    main()\nPY\npython3 merge_logs.py"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "MYx7rY6jbriFRHWavkEvit",
+            "content": "attachment://7794ad78bcae521b2f737077e9184674",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+            "function": "bash"
+          },
+          {
+            "id": "Rv7rVHo5wiY9nEsmuRp2ax",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+                "function": "bash",
+                "arguments": {
+                  "command": "python3 - <<'PY'\np='merge_logs.py'; s=open(p).read()\nold=s[s.index(\"    if len(ranked) > args.slowest:\\n\"):s.index('    print(f\"All requests: median')]\nnew='''    if 0 < args.slowest < len(ranked):\n        cut = durations[-args.slowest]\n        tied = durations.count(cut) - sum(\n            evs[-1][0] - evs[0][0] == cut for _, evs in ranked[: args.slowest]\n        )\n        if tied:\n            print(f\"({tied} more requests also took {cut} ms; earliest shown first)\")\n'''\ns=s.replace(old,new); open(p,'w').write(s)\nPY\npython3 merge_logs.py > report.txt && tail -4 report.txt\necho \"--- independent check with awk\"\nzcat logs/*.gz | awk '{split($1,p,\".\");t=(p[1]-1760000000)*1000+p[2]; if($2==\"auth\")t-=1750; if($2==\"core\")t+=800; if($2==\"store\")t-=3350;\n if(!($3 in lo)||t<lo[$3])lo[$3]=t; if(!($3 in hi)||t>hi[$3])hi[$3]=t} END{for(r in lo)print hi[r]-lo[r],r}' | sort -k1,1nr -k2,2 >/tmp/x\ncut -d' ' -f1 /tmp/x | uniq -c | head -3\ndiff <(head -11 /tmp/x | cut -d' ' -f2) <(grep -E \"^ +50  req\" report.txt | awk '{print $2}') && echo \"same 11 at 50 ms\"\necho \"--- timeline\"; wc -l timeline.log; sort -c -s -k1,1n timeline.log && echo sorted; head -5 timeline.log\ndiff <(zcat logs/*.gz | sort) <(sed -E 's/^[^ ]+ (.*) raw=(.*)$/\\2 \\1/' timeline.log | sort) && echo \"every original line present exactly once\"\nrm /tmp/x; ls"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "REfLM7kRPDaXh5UHeUekTq",
+            "content": "attachment://b953a61d7bcd2dd56505e0ce72123ac1",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_c473b783-3ef1-4ac1-9bef-9b921f84f72c",
+            "function": "bash"
+          }
+        ],
+        "calls": [
+          {
+            "id": "ftuiN7DgTsPZBsfsugkCXx",
+            "content": "attachment://1317d343da5066d2a2a0d486c273494b",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          },
+          {
+            "id": "F9p5H7CcVQJJVLj3LwQgSG",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://80507b42492bdc961b1f707e9c4910cd"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "MVA3r8cpt72PckrmAGi8wc",
+            "content": "attachment://808d118196b6d33d92025b7f8f22a680",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_0cc6d47d-abbd-4c01-becb-eb6fa26b0c2a",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "KiVszrkynPr45AfFc35swm",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://8bb384eea12ea874f9123b57c3d76d19"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "jMtn2y67nQJGnGGn3T6hWq",
+            "content": "attachment://ced252da1da933ef8b26c8bcc21e8ec7",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_cc0c518e-85f3-46ce-8d2d-b7be447ab0a1",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "oYvoCSXQ9Adfj6ZQhT5hWN",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://4d8e50c553b04520dd950afaca85d348"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "hB2RXxr7CiKAdChbwzf6Sw",
+            "content": "attachment://39a75ee7e39a860b0a211a3cfdac57db",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_13256de4-ee0b-45a1-af89-67c327d7ea92",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "4XQsZMUvGPbKXowCAD7vWp",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://41cc04443845074e1ba37ca120bb9a13"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "MYx7rY6jbriFRHWavkEvit",
+            "content": "attachment://7794ad78bcae521b2f737077e9184674",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f980943b-100c-4e7c-8113-ab3320d525d1",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          }
+        ]
+      },
+      "turn_count": 6
+    }
+  ]
+}

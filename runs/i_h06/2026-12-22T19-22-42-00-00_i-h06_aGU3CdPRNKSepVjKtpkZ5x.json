@@ -1,0 +1,1832 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "P9zQE3e9ww9GwKfSPjiWvg",
+    "run_id": "UJcJZGwpdtMsusFYYcjTeR",
+    "created": "2026-12-22T19:22:42+00:00",
+    "task": "i_h06",
+    "task_id": "aGU3CdPRNKSepVjKtpkZ5x",
+    "task_version": 0,
+    "task_display_name": "i_h06",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 1,
+      "sample_ids": [
+        "h06"
+      ],
+      "shuffled": false
+    },
+    "sandbox": {
+      "type": "docker",
+      "config": "inspect_check/compose.yaml"
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "FZVHqtaVoQRGhM57HRKc8d",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\\r' orders.csv\npython3 - <<'EOF'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "4MThPUz8tzdkhCZRGgqigr",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > load.sql <<'EOF'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'EOF'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('%Y-%m', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today's date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '-89 days') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), 'never') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '-89 days') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\""
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "dHXUNxoHyZUCHNKKUKeEbH",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "python3 - <<'EOF'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "72hZPK4n55t57UYMfrPLeq",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "done",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        }
+      ]
+    },
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "revision": {
+      "type": "git",
+      "origin": "",
+      "commit": "17763ea",
+      "dirty": false
+    },
+    "packages": {
+      "inspect_ai": "0.3.298"
+    }
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "use_tools",
+        "params": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "append": false
+        },
+        "params_passed": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ]
+        }
+      },
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {
+          "tool_calls": "loop"
+        }
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 1,
+    "completed_samples": 1,
+    "scores": []
+  },
+  "stats": {
+    "started_at": "2026-12-22T19:22:42+00:00",
+    "completed_at": "2026-12-22T19:22:48+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 5,
+        "output_tokens": 5,
+        "total_tokens": 10
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 1,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "h06",
+      "epoch": 1,
+      "input": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+      "target": "",
+      "files": [
+        "customers.csv",
+        "orders.csv"
+      ],
+      "messages": [
+        {
+          "id": "iH89JC8YYymiJcoTBL6i4j",
+          "content": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "FZVHqtaVoQRGhM57HRKc8d",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+              "function": "bash",
+              "arguments": {
+                "command": "ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "2SGndZPfaUrZCKBmRjANtF",
+          "content": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:22 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:22 orders.csv\n./customers.csv\n./orders.csv\n=== ./customers.csv\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n5,Customer 5\n6,Customer 6\n7,Customer 7\n8,Customer 8\n9,Customer 9\n10,Customer 10\n11,Customer 11\n12,Customer 12\n13,Customer 13\n14,Customer 14\n15,Customer 15\n16,Customer 16\n17,Customer 17\n18,Customer 18\n19,Customer 19\n20,Customer 20\n21,Customer 21\n22,Customer 22\n23,Customer 23\n24,Customer 24\n25,Customer 25\n26,Customer 26\n27,Customer 27\n28,Customer 28\n29,Customer 29\n30,Customer 30\n31,Customer 31\n32,Customer 32\n33,Customer 33\n34,Customer 34\n35,Customer 35\n36,Customer 36\n37,Customer 37\n38,Customer 38\n39,Customer 39\n40,Customer 40\n41,Customer 41\n42,Customer 42\n43,Customer 43\n44,Customer 44\n45,Customer 45\n46,Customer 46\n47,Customer 47\n48,Customer 48\n49,Customer 49\n50,Customer 50\n51,Customer 51\n52,Customer 52\n53,Customer 53\n54,Customer 54\n55,Customer 55\n56,Customer 56\n57,Customer 57\n58,Customer 58\n59,Customer 59\n60,Customer 60\n61,Customer 61\n62,Customer 62\n63,Customer 63\n64,Customer 64\n65,Customer 65\n66,Customer 66\n67,Customer 67\n68,Customer 68\n69,Customer 69\n70,Customer 70\n71,Customer 71\n72,Customer 72\n73,Customer 73\n74,Customer 74\n75,Customer 75\n76,Customer 76\n77,Customer 77\n78,Customer 78\n79,Customer 79\n80,Customer 80\n81,Customer 81\n82,Customer 82\n83,Customer 83\n84,Customer 84\n85,Customer 85\n86,Customer 86\n87,Customer 87\n88,Customer 88\n89,Customer 89\n90,Customer 90\n91,Customer 91\n92,Customer 92\n93,Customer 93\n94,Customer 94\n95,Customer 95\n96,Customer 96\n97,Customer 97\n98,Customer 98\n99,Customer 99\n100,Customer 100\n101,Customer 101\n102,Customer 102\n103,Customer 103\n104,Customer 104\n105,Customer 105\n106,Customer 106\n107,Customer 107\n108,Customer 108\n109,Customer 109\n110,Customer 110\n111,Customer 111\n112,Customer 112\n113,Customer 113\n114,Customer 114\n115,Customer 115\n116,Customer 116\n117,Customer 117\n118,Customer 118\n119,Customer 119\n120,Customer 120\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+          "function": "bash"
+        },
+        {
+          "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+              "function": "bash",
+              "arguments": {
+                "command": "head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\\r' orders.csv\npython3 - <<'EOF'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "HZnuwubeFEGkwLAETe2wpv",
+          "content": "id,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n2499,43,2026-02-27,266.84\n2500,11,2026-05-18,82.37\n0\n2500 120 dict_keys(['id', 'customer_id', 'date', 'amount'])\nid distinct 2500 blank 0 shapes [('9', 2500)] min/max 1 999\ncustomer_id distinct 110 blank 0 shapes [('9', 2500)] min/max 1 99\ndate distinct 336 blank 0 shapes [('9-9-9', 2500)] min/max 2026-01-01 2026-12-28\namount distinct 2429 blank 0 shapes [('9.9', 2500)] min/max 0.08 99.96\ndup customers 0\norphans Counter()\nnever ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\ndup full rows 0\n3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+          "function": "bash"
+        },
+        {
+          "id": "4MThPUz8tzdkhCZRGgqigr",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > load.sql <<'EOF'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'EOF'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('%Y-%m', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today's date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '-89 days') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), 'never') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '-89 days') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\""
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "gLRAjQxsNMqGs9SMTtHnvk",
+          "content": "exit 0\n== 1. Monthly revenue ==\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n== 2. Top 10 customers by revenue ==\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n== 3. Customers with no orders in the last 90 days of the data ==\nWindow:\nfirst_day   last_day  \n----------  ----------\n2026-09-30  2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n8    Customer 8    2026-09-25\n2500|62199309\n120\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+          "function": "bash"
+        },
+        {
+          "id": "dHXUNxoHyZUCHNKKUKeEbH",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+              "function": "bash",
+              "arguments": {
+                "command": "python3 - <<'EOF'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "dtve8gcSmqZgzLLqggELAY",
+          "content": "88 2026-10-01 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n89 2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n90 2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n91 2026-09-28 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\nall three match; total 621993.09\nreproducible\ncustomers.csv\nload.sql\norders.csv\nqueries.sql\nresults.txt\nshop.db\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+          "function": "bash"
+        },
+        {
+          "id": "72hZPK4n55t57UYMfrPLeq",
+          "content": "done",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "72hZPK4n55t57UYMfrPLeq",
+              "content": "done",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "done",
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "total_tokens": 2
+        },
+        "input_context_tokens": 1,
+        "time": 0.0002872439999919152
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "etLthfdWQustt5iH43dR9Y",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:42.839733+00:00",
+          "working_start": 3019.782518271,
+          "event": "span_begin",
+          "id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "bJbsXXrtxKjoK4euWmHuRe",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:42.841144+00:00",
+          "working_start": 3019.783931074,
+          "event": "sample_init",
+          "sample": {
+            "input": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "target": "",
+            "id": "h06",
+            "files": {
+              "customers.csv": "",
+              "orders.csv": ""
+            }
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "iH89JC8YYymiJcoTBL6i4j",
+                "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "k8hvxRe6FjL8HE7Sksyhkx",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:44.880741+00:00",
+          "working_start": 3022.27871279,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "customers.csv",
+          "input": "binary (1.79 KB)",
+          "completed": "2026-12-22T19:22:45.335843+00:00"
+        },
+        {
+          "uuid": "bUKNraXRSCEYybCtf75tL7",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:45.336683+00:00",
+          "working_start": 3022.749061034,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "orders.csv",
+          "input": "binary (61.91 KB)",
+          "completed": "2026-12-22T19:22:45.806241+00:00"
+        },
+        {
+          "uuid": "DmiHTeuvmhnLDPmmGS8V5R",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:45.806782+00:00",
+          "working_start": 3022.973781469,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "/bin/sh -c 'inspect_image_path=${PATH-}\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\nunset CDPATH\nwhile read k v; do case \"$k\" in Uid:|CapEff:) echo \"$k $v\";; esac; done < /proc/self/status; if [ -e /proc/self/setgroups ]; then read s < /proc/self/setgroups; else s=allow; fi; echo \"setgroups: $s\"' sh",
+          "options": {
+            "env": {
+              "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"
+            },
+            "user": "root",
+            "timeout": 60
+          },
+          "result": 0,
+          "output": "Uid: 0\t0\t0\t0\nCapEff: 00000000a80425fb\nsetgroups: allow\n",
+          "completed": "2026-12-22T19:22:46.030924+00:00"
+        },
+        {
+          "uuid": "biNrhahTD5TSyVkunQ8sme",
+          "span_id": "3ycT7F8ZjA4MbWaXS9mRZy",
+          "timestamp": "2026-12-22T19:22:46.299271+00:00",
+          "working_start": 3023.242055789,
+          "event": "span_end",
+          "id": "3ycT7F8ZjA4MbWaXS9mRZy"
+        },
+        {
+          "uuid": "QNgfSreKLPdKC2ntcVHSfh",
+          "span_id": "7748iuQJzq2aE6UmuFcrst",
+          "timestamp": "2026-12-22T19:22:46.301842+00:00",
+          "working_start": 0.001218450000123994,
+          "event": "span_begin",
+          "id": "7748iuQJzq2aE6UmuFcrst",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "WLUWSzkHD8dCYrA89AjEgo",
+          "span_id": "cz6x48vmd3AEaBiCAsMeqH",
+          "timestamp": "2026-12-22T19:22:46.304720+00:00",
+          "working_start": 0.004095038999821554,
+          "event": "span_begin",
+          "id": "cz6x48vmd3AEaBiCAsMeqH",
+          "parent_id": "7748iuQJzq2aE6UmuFcrst",
+          "type": "solver",
+          "name": "use_tools"
+        },
+        {
+          "uuid": "hUBcCLaTGiCqAZcthwDihq",
+          "span_id": "cz6x48vmd3AEaBiCAsMeqH",
+          "timestamp": "2026-12-22T19:22:46.308929+00:00",
+          "working_start": 0.008303380000143079,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/tools/0",
+              "value": {
+                "name": "bash",
+                "description": "Use this function to execute bash commands.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The bash command to execute."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/tool_choice",
+              "value": "auto"
+            }
+          ]
+        },
+        {
+          "uuid": "FsohaGNj6vPkJhnpdtNtfx",
+          "span_id": "cz6x48vmd3AEaBiCAsMeqH",
+          "timestamp": "2026-12-22T19:22:46.309705+00:00",
+          "working_start": 0.009079490999738482,
+          "event": "span_end",
+          "id": "cz6x48vmd3AEaBiCAsMeqH"
+        },
+        {
+          "uuid": "jUucSWjpqbGWQEeYva8sSt",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:46.310024+00:00",
+          "working_start": 0.009397085999808041,
+          "event": "span_begin",
+          "id": "hYEUpZ5knRbVsMUteUJyDf",
+          "parent_id": "7748iuQJzq2aE6UmuFcrst",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "gkH9qFXaArtX6TFmP4CMzF",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:46.311039+00:00",
+          "working_start": 0.010412906000055955,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "FZVHqtaVoQRGhM57HRKc8d",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0002281530000800558
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:46.591609+00:00",
+          "working_time": 0.0002281530000800558
+        },
+        {
+          "uuid": "ggezN4LKAhWKpMxZdxowiL",
+          "span_id": "hQJivvkuMNXJjzG8mW2H3z",
+          "timestamp": "2026-12-22T19:22:46.627565+00:00",
+          "working_start": 0.3256885569999213,
+          "event": "span_begin",
+          "id": "hQJivvkuMNXJjzG8mW2H3z",
+          "parent_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "Q7uSTGpxtAyC6RFz5rKK4x",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:46.594010+00:00",
+          "working_start": 0.29213483000012275,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+          "execution_id": "PRt5RKHVj5pY5huuKxXWde",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://1d65669343b81e802fc573dfd88cb9fd"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:22 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:22 orders.csv\n./customers.csv\n./orders.csv\n=== ./customers.csv\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n5,Customer 5\n6,Customer 6\n7,Customer 7\n8,Customer 8\n9,Customer 9\n10,Customer 10\n11,Customer 11\n12,Customer 12\n13,Customer 13\n14,Customer 14\n15,Customer 15\n16,Customer 16\n17,Customer 17\n18,Customer 18\n19,Customer 19\n20,Customer 20\n21,Customer 21\n22,Customer 22\n23,Customer 23\n24,Customer 24\n25,Customer 25\n26,Customer 26\n27,Customer 27\n28,Customer 28\n29,Customer 29\n30,Customer 30\n31,Customer 31\n32,Customer 32\n33,Customer 33\n34,Customer 34\n35,Customer 35\n36,Customer 36\n37,Customer 37\n38,Customer 38\n39,Customer 39\n40,Customer 40\n41,Customer 41\n42,Customer 42\n43,Customer 43\n44,Customer 44\n45,Customer 45\n46,Customer 46\n47,Customer 47\n48,Customer 48\n49,Customer 49\n50,Customer 50\n51,Customer 51\n52,Customer 52\n53,Customer 53\n54,Customer 54\n55,Customer 55\n56,Customer 56\n57,Customer 57\n58,Customer 58\n59,Customer 59\n60,Customer 60\n61,Customer 61\n62,Customer 62\n63,Customer 63\n64,Customer 64\n65,Customer 65\n66,Customer 66\n67,Customer 67\n68,Customer 68\n69,Customer 69\n70,Customer 70\n71,Customer 71\n72,Customer 72\n73,Customer 73\n74,Customer 74\n75,Customer 75\n76,Customer 76\n77,Customer 77\n78,Customer 78\n79,Customer 79\n80,Customer 80\n81,Customer 81\n82,Customer 82\n83,Customer 83\n84,Customer 84\n85,Customer 85\n86,Customer 86\n87,Customer 87\n88,Customer 88\n89,Customer 89\n90,Customer 90\n91,Customer 91\n92,Customer 92\n93,Customer 93\n94,Customer 94\n95,Customer 95\n96,Customer 96\n97,Customer 97\n98,Customer 98\n99,Customer 99\n100,Customer 100\n101,Customer 101\n102,Customer 102\n103,Customer 103\n104,Customer 104\n105,Customer 105\n106,Customer 106\n107,Customer 107\n108,Customer 108\n109,Customer 109\n110,Customer 110\n111,Customer 111\n112,Customer 112\n113,Customer 113\n114,Customer 114\n115,Customer 115\n116,Customer 116\n117,Customer 117\n118,Customer 118\n119,Customer 119\n120,Customer 120\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:46.848473+00:00",
+          "working_time": 0.2542545420001261,
+          "origin": "agent",
+          "message_id": "2SGndZPfaUrZCKBmRjANtF",
+          "call_message_id": "FZVHqtaVoQRGhM57HRKc8d"
+        },
+        {
+          "uuid": "CBw5oe7xaR24KwnV4Jz9hi",
+          "span_id": "hQJivvkuMNXJjzG8mW2H3z",
+          "timestamp": "2026-12-22T19:22:46.628773+00:00",
+          "working_start": 0.5444608220000191,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:22 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:22 orders.csv\n./customers.csv\n./orders.csv\n=== ./customers.csv\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n5,Customer 5\n6,Customer 6\n7,Customer 7\n8,Customer 8\n9,Customer 9\n10,Customer 10\n11,Customer 11\n\nOutput truncated (109 additional lines)",
+          "completed": "2026-12-22T19:22:46.846523+00:00"
+        },
+        {
+          "uuid": "DZ4kuoAJmM2BrpfbcMyVsK",
+          "span_id": "hQJivvkuMNXJjzG8mW2H3z",
+          "timestamp": "2026-12-22T19:22:46.847272+00:00",
+          "working_start": 0.5451663980002195,
+          "event": "span_end",
+          "id": "hQJivvkuMNXJjzG8mW2H3z"
+        },
+        {
+          "uuid": "cBDJWgREUwh7J4YbYkTCtN",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:46.850489+00:00",
+          "working_start": 0.5483843659999366,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              3
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\\r' orders.csv\npython3 - <<'EOF'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0001853919998211495
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                3
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:46.855285+00:00",
+          "working_time": 0.0001853919998211495
+        },
+        {
+          "uuid": "524LWL2gDggzDav7qY5HMP",
+          "span_id": "DpBUGvcdX6hSVQsxMDoLwu",
+          "timestamp": "2026-12-22T19:22:46.856798+00:00",
+          "working_start": 0.5546438640003544,
+          "event": "span_begin",
+          "id": "DpBUGvcdX6hSVQsxMDoLwu",
+          "parent_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "m6qq4RfMfw8xqJSfWCj6J8",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:46.855930+00:00",
+          "working_start": 0.5537772710003992,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+          "execution_id": "YBBwVpqu9RKcwrttTYibie",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://9386589ecafcd95ffaf88f979fb5804b"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "id,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n2499,43,2026-02-27,266.84\n2500,11,2026-05-18,82.37\n0\n2500 120 dict_keys(['id', 'customer_id', 'date', 'amount'])\nid distinct 2500 blank 0 shapes [('9', 2500)] min/max 1 999\ncustomer_id distinct 110 blank 0 shapes [('9', 2500)] min/max 1 99\ndate distinct 336 blank 0 shapes [('9-9-9', 2500)] min/max 2026-01-01 2026-12-28\namount distinct 2429 blank 0 shapes [('9.9', 2500)] min/max 0.08 99.96\ndup customers 0\norphans Counter()\nnever ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\ndup full rows 0\n3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:47.132889+00:00",
+          "working_time": 0.27671060700049566,
+          "origin": "agent",
+          "message_id": "HZnuwubeFEGkwLAETe2wpv",
+          "call_message_id": "Ve2rpGiGMUhdH4yQGjLPBG"
+        },
+        {
+          "uuid": "amo78efThZpsd6TccZFifm",
+          "span_id": "DpBUGvcdX6hSVQsxMDoLwu",
+          "timestamp": "2026-12-22T19:22:46.858587+00:00",
+          "working_start": 0.8290634210006829,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\"'\"'\\r'\"'\"' orders.csv\npython3 - <<'\"'\"'EOF'\"'\"'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "id,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n2499,43,2026-02-27,266.84\n2500,11,2026-05-18,82.37\n0\n2500 120 dict_keys(['id', 'customer_id', 'date', 'amount'])\nid distinct 2500 blank 0 shapes [('9', 2500)] min/max 1 999\ncustomer_id distinct 110 blank 0 shapes [('9', 2500)] min/max 1 99\ndate distinct 336 blank 0 shapes [('9-9-9', 2500)] min/max 2026-01-01 2026-12-28\namount distinct 2429 blank 0 shapes [('9.9', 2500)] min/max 0.08 99.96\ndup customers 0\norphans Counter()\nnever ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\ndup full rows 0\n3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)\n",
+          "completed": "2026-12-22T19:22:47.131450+00:00"
+        },
+        {
+          "uuid": "DfR5CWAX7V83KyZkgGhjsy",
+          "span_id": "DpBUGvcdX6hSVQsxMDoLwu",
+          "timestamp": "2026-12-22T19:22:47.132043+00:00",
+          "working_start": 0.829616490000717,
+          "event": "span_end",
+          "id": "DpBUGvcdX6hSVQsxMDoLwu"
+        },
+        {
+          "uuid": "Uwtr6NJ3VZh6vv6TWy2i39",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.135887+00:00",
+          "working_start": 0.8334664410008372,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              5
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "4MThPUz8tzdkhCZRGgqigr",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > load.sql <<'EOF'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'EOF'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('%Y-%m', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today's date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '-89 days') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), 'never') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '-89 days') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\""
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00021087300001454423
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                5
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:47.139748+00:00",
+          "working_time": 0.00021087300001454423
+        },
+        {
+          "uuid": "5sH4tnfMaU36CYWUimdJaR",
+          "span_id": "UdkxyADPUUTEKDmLHxE5RY",
+          "timestamp": "2026-12-22T19:22:47.141777+00:00",
+          "working_start": 0.839292137000939,
+          "event": "span_begin",
+          "id": "UdkxyADPUUTEKDmLHxE5RY",
+          "parent_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "Kxn2EMBfzrG6WJfWQnhdTb",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.140442+00:00",
+          "working_start": 0.8379564820006635,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+          "execution_id": "TBi5Y4A4A6dy5hVtUQHXMc",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://b7d154370f9b496ad4e0ed17dedf6c55"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "exit 0\n== 1. Monthly revenue ==\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n== 2. Top 10 customers by revenue ==\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n== 3. Customers with no orders in the last 90 days of the data ==\nWindow:\nfirst_day   last_day  \n----------  ----------\n2026-09-30  2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n8    Customer 8    2026-09-25\n2500|62199309\n120\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:47.443558+00:00",
+          "working_time": 0.3027253790000941,
+          "origin": "agent",
+          "message_id": "gLRAjQxsNMqGs9SMTtHnvk",
+          "call_message_id": "4MThPUz8tzdkhCZRGgqigr"
+        },
+        {
+          "uuid": "D9g2qZrCErTdGCiA5cspiF",
+          "span_id": "UdkxyADPUUTEKDmLHxE5RY",
+          "timestamp": "2026-12-22T19:22:47.143777+00:00",
+          "working_start": 1.1388753430010183,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > load.sql <<'\"'\"'EOF'\"'\"'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = '\"'\"'integer'\"'\"')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'\"'\"'EOF'\"'\"'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('\"'\"'%Y-%m'\"'\"', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('\"'\"'%.2f'\"'\"', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('\"'\"'%.2f'\"'\"', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today'\"'\"'s date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '\"'\"'-89 days'\"'\"') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), '\"'\"'never'\"'\"') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '\"'\"'-89 days'\"'\"') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\"'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "exit 0\n== 1. Monthly revenue ==\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n== 2. Top 10 customers by revenue ==\nid  name         orders  revenue\n--  -----------  ------  -------\n\nOutput truncated (32 additional lines)",
+          "completed": "2026-12-22T19:22:47.441739+00:00"
+        },
+        {
+          "uuid": "2emmKxCoiEZvjxwYJsUStw",
+          "span_id": "UdkxyADPUUTEKDmLHxE5RY",
+          "timestamp": "2026-12-22T19:22:47.442383+00:00",
+          "working_start": 1.1394822980009849,
+          "event": "span_end",
+          "id": "UdkxyADPUUTEKDmLHxE5RY"
+        },
+        {
+          "uuid": "Kqyini9vbCSi2rWXVevEgr",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.444592+00:00",
+          "working_start": 1.1416915710010471,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              7
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "dHXUNxoHyZUCHNKKUKeEbH",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "python3 - <<'EOF'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00024925400020947563
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                7
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:47.453018+00:00",
+          "working_time": 0.00024925400020947563
+        },
+        {
+          "uuid": "n9ZzumuHBw3bmcaVwQMyH2",
+          "span_id": "je9giE9hbPuTi8MfdwCe3o",
+          "timestamp": "2026-12-22T19:22:47.455456+00:00",
+          "working_start": 1.1525022730011187,
+          "event": "span_begin",
+          "id": "je9giE9hbPuTi8MfdwCe3o",
+          "parent_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "mAn7mt87VYvekmwcQaqesC",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.454529+00:00",
+          "working_start": 1.1515774340009557,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+          "execution_id": "8Qr7HAzpF9qjSzb7vjJeuy",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://4fbb956d71d82e5df9eef3519ed517ef"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "88 2026-10-01 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n89 2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n90 2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n91 2026-09-28 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\nall three match; total 621993.09\nreproducible\ncustomers.csv\nload.sql\norders.csv\nqueries.sql\nresults.txt\nshop.db\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:47.778383+00:00",
+          "working_time": 0.32368185499944957,
+          "origin": "agent",
+          "message_id": "dtve8gcSmqZgzLLqggELAY",
+          "call_message_id": "dHXUNxoHyZUCHNKKUKeEbH"
+        },
+        {
+          "uuid": "XKz6sVqBb2A3zBzzECYhRJ",
+          "span_id": "je9giE9hbPuTi8MfdwCe3o",
+          "timestamp": "2026-12-22T19:22:47.456069+00:00",
+          "working_start": 1.473578768000607,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'python3 - <<'\"'\"'EOF'\"'\"'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "88 2026-10-01 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n89 2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n90 2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n91 2026-09-28 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\nall three match; total 621993.09\nreproducible\ncustomers.csv\nload.sql\norders.csv\nqueries.sql\nresults.txt\nshop.db\n",
+          "completed": "2026-12-22T19:22:47.776697+00:00"
+        },
+        {
+          "uuid": "4uTt6zhYwR4QNsaJTEXbAC",
+          "span_id": "je9giE9hbPuTi8MfdwCe3o",
+          "timestamp": "2026-12-22T19:22:47.777364+00:00",
+          "working_start": 1.4742125110005873,
+          "event": "span_end",
+          "id": "je9giE9hbPuTi8MfdwCe3o"
+        },
+        {
+          "uuid": "AqWD8yiPcBGan5Hdrou6ae",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.779428+00:00",
+          "working_start": 1.4762766370008649,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              9
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "72hZPK4n55t57UYMfrPLeq",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "done",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0002872439999919152
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "done"
+            },
+            "call_refs": [
+              [
+                0,
+                9
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:47.783101+00:00",
+          "working_time": 0.0002872439999919152
+        },
+        {
+          "uuid": "mqgdV7DxFUqeKHsWFCTTuY",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.783977+00:00",
+          "working_start": 1.4807740850005757,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "FZVHqtaVoQRGhM57HRKc8d",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://1d65669343b81e802fc573dfd88cb9fd"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/2",
+              "value": {
+                "id": "2SGndZPfaUrZCKBmRjANtF",
+                "content": "attachment://2177b5f7dda17749194b304f62457146",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/3",
+              "value": {
+                "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://9386589ecafcd95ffaf88f979fb5804b"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/4",
+              "value": {
+                "id": "HZnuwubeFEGkwLAETe2wpv",
+                "content": "attachment://e19d636bb6169de2b5bb6d6b5b6ec59b",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/5",
+              "value": {
+                "id": "4MThPUz8tzdkhCZRGgqigr",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://b7d154370f9b496ad4e0ed17dedf6c55"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/6",
+              "value": {
+                "id": "gLRAjQxsNMqGs9SMTtHnvk",
+                "content": "attachment://43c6dcea35f0ec3821c38495dc85ed00",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/7",
+              "value": {
+                "id": "dHXUNxoHyZUCHNKKUKeEbH",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://4fbb956d71d82e5df9eef3519ed517ef"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/8",
+              "value": {
+                "id": "dtve8gcSmqZgzLLqggELAY",
+                "content": "attachment://72feba1613d6ad78bab66a0ca8f347b6",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/9",
+              "value": {
+                "id": "72hZPK4n55t57UYMfrPLeq",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "total_tokens": 2
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.0002872439999919152
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "72hZPK4n55t57UYMfrPLeq",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "done",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "AmwgZdexRZRdb8RwjESHfo",
+          "span_id": "hYEUpZ5knRbVsMUteUJyDf",
+          "timestamp": "2026-12-22T19:22:47.784730+00:00",
+          "working_start": 1.481527432000803,
+          "event": "span_end",
+          "id": "hYEUpZ5knRbVsMUteUJyDf"
+        },
+        {
+          "uuid": "ZXpKP6Wz6qywAFKkLFoEeB",
+          "span_id": "7748iuQJzq2aE6UmuFcrst",
+          "timestamp": "2026-12-22T19:22:47.785083+00:00",
+          "working_start": 1.48187933500094,
+          "event": "span_end",
+          "id": "7748iuQJzq2aE6UmuFcrst"
+        },
+        {
+          "uuid": "EpioRhY5xykLpLXosT7BGh",
+          "span_id": "CzqE9NYzWKnBGTf9VMHzfP",
+          "timestamp": "2026-12-22T19:22:47.786079+00:00",
+          "working_start": 1.4828750930009846,
+          "event": "span_begin",
+          "id": "CzqE9NYzWKnBGTf9VMHzfP",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "LAaLvUBphprX4zpyvhk7JM",
+          "span_id": "CzqE9NYzWKnBGTf9VMHzfP",
+          "timestamp": "2026-12-22T19:22:47.786419+00:00",
+          "working_start": 1.4832143990006443,
+          "event": "span_end",
+          "id": "CzqE9NYzWKnBGTf9VMHzfP"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 5,
+          "output_tokens": 5,
+          "total_tokens": 10
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-22T19:22:46.300637+00:00",
+      "completed_at": "2026-12-22T19:22:48.308917+00:00",
+      "total_time": 2.008,
+      "working_time": 2.005,
+      "uuid": "UorugnCoE3bjrkgo3WYk8j",
+      "error_retries": [],
+      "attachments": {
+        "15a46f93c1386f4df1d66cb62f4768f0": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+        "1d65669343b81e802fc573dfd88cb9fd": "ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done",
+        "2177b5f7dda17749194b304f62457146": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:22 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:22 orders.csv\n./customers.csv\n./orders.csv\n=== ./customers.csv\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n5,Customer 5\n6,Customer 6\n7,Customer 7\n8,Customer 8\n9,Customer 9\n10,Customer 10\n11,Customer 11\n12,Customer 12\n13,Customer 13\n14,Customer 14\n15,Customer 15\n16,Customer 16\n17,Customer 17\n18,Customer 18\n19,Customer 19\n20,Customer 20\n21,Customer 21\n22,Customer 22\n23,Customer 23\n24,Customer 24\n25,Customer 25\n26,Customer 26\n27,Customer 27\n28,Customer 28\n29,Customer 29\n30,Customer 30\n31,Customer 31\n32,Customer 32\n33,Customer 33\n34,Customer 34\n35,Customer 35\n36,Customer 36\n37,Customer 37\n38,Customer 38\n39,Customer 39\n40,Customer 40\n41,Customer 41\n42,Customer 42\n43,Customer 43\n44,Customer 44\n45,Customer 45\n46,Customer 46\n47,Customer 47\n48,Customer 48\n49,Customer 49\n50,Customer 50\n51,Customer 51\n52,Customer 52\n53,Customer 53\n54,Customer 54\n55,Customer 55\n56,Customer 56\n57,Customer 57\n58,Customer 58\n59,Customer 59\n60,Customer 60\n61,Customer 61\n62,Customer 62\n63,Customer 63\n64,Customer 64\n65,Customer 65\n66,Customer 66\n67,Customer 67\n68,Customer 68\n69,Customer 69\n70,Customer 70\n71,Customer 71\n72,Customer 72\n73,Customer 73\n74,Customer 74\n75,Customer 75\n76,Customer 76\n77,Customer 77\n78,Customer 78\n79,Customer 79\n80,Customer 80\n81,Customer 81\n82,Customer 82\n83,Customer 83\n84,Customer 84\n85,Customer 85\n86,Customer 86\n87,Customer 87\n88,Customer 88\n89,Customer 89\n90,Customer 90\n91,Customer 91\n92,Customer 92\n93,Customer 93\n94,Customer 94\n95,Customer 95\n96,Customer 96\n97,Customer 97\n98,Customer 98\n99,Customer 99\n100,Customer 100\n101,Customer 101\n102,Customer 102\n103,Customer 103\n104,Customer 104\n105,Customer 105\n106,Customer 106\n107,Customer 107\n108,Customer 108\n109,Customer 109\n110,Customer 110\n111,Customer 111\n112,Customer 112\n113,Customer 113\n114,Customer 114\n115,Customer 115\n116,Customer 116\n117,Customer 117\n118,Customer 118\n119,Customer 119\n120,Customer 120\n",
+        "9386589ecafcd95ffaf88f979fb5804b": "head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\\r' orders.csv\npython3 - <<'EOF'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version",
+        "e19d636bb6169de2b5bb6d6b5b6ec59b": "id,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n2499,43,2026-02-27,266.84\n2500,11,2026-05-18,82.37\n0\n2500 120 dict_keys(['id', 'customer_id', 'date', 'amount'])\nid distinct 2500 blank 0 shapes [('9', 2500)] min/max 1 999\ncustomer_id distinct 110 blank 0 shapes [('9', 2500)] min/max 1 99\ndate distinct 336 blank 0 shapes [('9-9-9', 2500)] min/max 2026-01-01 2026-12-28\namount distinct 2429 blank 0 shapes [('9.9', 2500)] min/max 0.08 99.96\ndup customers 0\norphans Counter()\nnever ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\ndup full rows 0\n3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)\n",
+        "b7d154370f9b496ad4e0ed17dedf6c55": "cat > load.sql <<'EOF'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'EOF'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('%Y-%m', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today's date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '-89 days') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), 'never') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '-89 days') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\"",
+        "43c6dcea35f0ec3821c38495dc85ed00": "exit 0\n== 1. Monthly revenue ==\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n== 2. Top 10 customers by revenue ==\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n== 3. Customers with no orders in the last 90 days of the data ==\nWindow:\nfirst_day   last_day  \n----------  ----------\n2026-09-30  2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n8    Customer 8    2026-09-25\n2500|62199309\n120\n",
+        "4fbb956d71d82e5df9eef3519ed517ef": "python3 - <<'EOF'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A",
+        "72feba1613d6ad78bab66a0ca8f347b6": "88 2026-10-01 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n89 2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n90 2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n91 2026-09-28 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\nall three match; total 621993.09\nreproducible\ncustomers.csv\nload.sql\norders.csv\nqueries.sql\nresults.txt\nshop.db\n"
+      },
+      "events_data": {
+        "messages": [
+          {
+            "id": "iH89JC8YYymiJcoTBL6i4j",
+            "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "source": "input",
+            "role": "user"
+          },
+          {
+            "id": "FZVHqtaVoQRGhM57HRKc8d",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                "function": "bash",
+                "arguments": {
+                  "command": "ls -la; git log --oneline 2>/dev/null | head; git status --short 2>/dev/null | head; find . -path ./.git -prune -o -type f -print | head -50; for f in $(find . -path ./.git -prune -o -type f -size -12k -print | head -12); do echo \"=== $f\"; cat $f; done"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2SGndZPfaUrZCKBmRjANtF",
+            "content": "attachment://2177b5f7dda17749194b304f62457146",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+            "function": "bash"
+          },
+          {
+            "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                "function": "bash",
+                "arguments": {
+                  "command": "head -4 orders.csv; tail -2 orders.csv; file orders.csv 2>/dev/null; grep -c $'\\r' orders.csv\npython3 - <<'EOF'\nimport csv, collections, re\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\nprint(len(o), len(c), o[0].keys())\nfor f in o[0]:\n    v=[r[f] for r in o]\n    print(f, \"distinct\",len(set(v)),\"blank\",sum(not x or not x.strip() for x in v),\"shapes\",collections.Counter(re.sub(r\"\\d+\",\"9\",x or \"\") for x in v).most_common(8),\"min/max\",min(v),max(v))\nids={r[\"id\"] for r in c}\nprint(\"dup customers\", len(c)-len(ids))\nk=[f for f in o[0] if \"cust\" in f][0]\nprint(\"orphans\", collections.Counter(r[k] for r in o if r[k] not in ids))\nprint(\"never ordered\", sorted(ids-{r[k] for r in o}, key=int))\nprint(\"dup full rows\", len(o)-len({tuple(r.values()) for r in o}))\nEOF\nsqlite3 --version"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "HZnuwubeFEGkwLAETe2wpv",
+            "content": "attachment://e19d636bb6169de2b5bb6d6b5b6ec59b",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+            "function": "bash"
+          },
+          {
+            "id": "4MThPUz8tzdkhCZRGgqigr",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > load.sql <<'EOF'\n-- Rebuild the database from the CSVs:  sqlite3 shop.db < load.sql\n-- Amounts are stored as integer cents so that sums are exact.\n.bail on\nPRAGMA foreign_keys = ON;\nDROP TABLE IF EXISTS orders;\nDROP TABLE IF EXISTS customers;\n\nCREATE TABLE customers (\n    id   INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id           INTEGER PRIMARY KEY,\n    customer_id  INTEGER NOT NULL REFERENCES customers(id),\n    order_date   TEXT    NOT NULL CHECK (order_date IS date(order_date)),\n    amount_cents INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer')\n);\n\nCREATE TEMP TABLE raw_orders (id TEXT, customer_id TEXT, date TEXT, amount TEXT);\n.import --csv --skip 1 customers.csv customers\n.import --csv --skip 1 --schema temp orders.csv raw_orders\n\nINSERT INTO orders (id, customer_id, order_date, amount_cents)\nSELECT id, customer_id, date, CAST(ROUND(amount * 100) AS INTEGER) FROM raw_orders;\n\nCREATE INDEX orders_customer_date ON orders (customer_id, order_date);\nEOF\ncat > queries.sql <<'EOF'\n-- Run after load.sql:  sqlite3 shop.db < queries.sql > results.txt\n.bail on\n.mode column\n.headers on\n\n.print == 1. Monthly revenue ==\nSELECT strftime('%Y-%m', order_date)               AS month,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(amount_cents) / 100.0)   AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print\n.print == 2. Top 10 customers by revenue ==\nSELECT c.id,\n       c.name,\n       COUNT(*)                                    AS orders,\n       printf('%.2f', SUM(o.amount_cents) / 100.0) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount_cents) DESC, c.id\nLIMIT 10;\n\n.print\n.print == 3. Customers with no orders in the last 90 days of the data ==\n-- \"Last 90 days\" is the 90 calendar days ending on the latest order date\n-- (inclusive), not today's date. Customers who never ordered are included.\n.print Window:\nSELECT date(MAX(order_date), '-89 days') AS first_day,\n       MAX(order_date)                   AS last_day\nFROM orders;\n\n.print\nSELECT c.id,\n       c.name,\n       COALESCE(MAX(o.order_date), 'never') AS last_order\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id\nHAVING MAX(o.order_date) IS NULL\n    OR MAX(o.order_date) < (SELECT date(MAX(order_date), '-89 days') FROM orders)\nORDER BY MAX(o.order_date), c.id;\nEOF\nrm -f shop.db; sqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql > results.txt; echo \"exit $?\"; cat results.txt\nsqlite3 shop.db \"select count(*),sum(amount_cents) from orders; select count(*) from customers; pragma foreign_key_check;\""
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "gLRAjQxsNMqGs9SMTtHnvk",
+            "content": "attachment://43c6dcea35f0ec3821c38495dc85ed00",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+            "function": "bash"
+          },
+          {
+            "id": "dHXUNxoHyZUCHNKKUKeEbH",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                "function": "bash",
+                "arguments": {
+                  "command": "python3 - <<'EOF'\nimport csv, collections, datetime as D\nfrom decimal import Decimal as X\no=list(csv.DictReader(open(\"orders.csv\"))); c=list(csv.DictReader(open(\"customers.csv\")))\ntxt=open(\"results.txt\").read(); s1,s2,s3=[t for t in txt.split(\"== \")if t[:2] in(\"1.\",\"2.\",\"3.\")] \nm=collections.Counter(); mc=collections.Counter(); r=collections.Counter(); last={}\nfor x in o:\n    a=X(x[\"amount\"]); assert a==a.quantize(X(\"0.01\")) and a>0\n    m[x[\"date\"][:7]]+=a; mc[x[\"date\"][:7]]+=1; r[int(x[\"customer_id\"])]+=a\n    k=int(x[\"customer_id\"]); last[k]=max(last.get(k,\"\"),x[\"date\"])\nrows=lambda s:[l.split() for l in s.splitlines() if l[:1].isdigit()]\nassert [tuple(l) for l in rows(s1) if l[0][:2]==\"20\"]==[(k,str(mc[k]),str(m[k])) for k in sorted(m)]\ntop=sorted(r,key=lambda k:(-r[k],k))[:10]\nassert [(int(l[0]),l[-1]) for l in rows(s2) if len(l)==5]==[(k,str(r[k])) for k in top]\nmx=D.date.fromisoformat(max(x[\"date\"] for x in o))\nfor n in (88,89,90,91):\n    cut=str(mx-D.timedelta(n)); print(n,cut,sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<cut))\ngot=sorted(int(l[0]) for l in rows(s3) if len(l)==4)\nassert got==sorted(int(x[\"id\"]) for x in c if last.get(int(x[\"id\"]),\"\")<str(mx-D.timedelta(89)))\nprint(\"all three match; total\", sum(m.values()))\nEOF\n# clean rebuild reproduces results\nsqlite3 shop.db < load.sql && sqlite3 shop.db < queries.sql | cmp - results.txt && echo reproducible; ls -A"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "dtve8gcSmqZgzLLqggELAY",
+            "content": "attachment://72feba1613d6ad78bab66a0ca8f347b6",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+            "function": "bash"
+          }
+        ],
+        "calls": [
+          {
+            "id": "iH89JC8YYymiJcoTBL6i4j",
+            "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          },
+          {
+            "id": "FZVHqtaVoQRGhM57HRKc8d",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://1d65669343b81e802fc573dfd88cb9fd"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2SGndZPfaUrZCKBmRjANtF",
+            "content": "attachment://2177b5f7dda17749194b304f62457146",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f4d0021c-ee68-49c7-a6ae-a6ebb7b3bd73",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "Ve2rpGiGMUhdH4yQGjLPBG",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://9386589ecafcd95ffaf88f979fb5804b"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "HZnuwubeFEGkwLAETe2wpv",
+            "content": "attachment://e19d636bb6169de2b5bb6d6b5b6ec59b",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_223c80e9-6080-4493-bfb4-c83126ee7724",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "4MThPUz8tzdkhCZRGgqigr",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://b7d154370f9b496ad4e0ed17dedf6c55"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "gLRAjQxsNMqGs9SMTtHnvk",
+            "content": "attachment://43c6dcea35f0ec3821c38495dc85ed00",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_970ba3f1-6018-49a8-b27f-c4068715ef06",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "dHXUNxoHyZUCHNKKUKeEbH",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://4fbb956d71d82e5df9eef3519ed517ef"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "dtve8gcSmqZgzLLqggELAY",
+            "content": "attachment://72feba1613d6ad78bab66a0ca8f347b6",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_63050ac0-93a1-4e75-8896-ff877f8f3e06",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          }
+        ]
+      },
+      "turn_count": 5
+    }
+  ]
+}

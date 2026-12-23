@@ -1,0 +1,1884 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "ZCxuNcHqTtQH8PrrSZTiyK",
+    "run_id": "GLxnh5NuvEEbJLyb39Pkae",
+    "created": "2026-12-22T19:23:04+00:00",
+    "task": "i_h11",
+    "task_id": "WBfZi8BCNt6pyfUgDniYrC",
+    "task_version": 0,
+    "task_display_name": "i_h11",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 1,
+      "sample_ids": [
+        "h11"
+      ],
+      "shuffled": false
+    },
+    "sandbox": {
+      "type": "docker",
+      "config": "inspect_check/compose.yaml"
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "5SoF6MidxcUKo96UML36qP",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "cFYcAjPQS8gZ2WPiCndVY9",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > backup.sh <<'E'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap 'rm -f -- \"$partial\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "BfjpYvFckGdmHgGjAS9mWi",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d ' ')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '#!/bin/sh\\nexit 2\\n' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\""
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Pa8qMUQcVniJMaatw3rweY",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "o9PSbDuKybh6m2XfMKL59v",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "done",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        }
+      ]
+    },
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "revision": {
+      "type": "git",
+      "origin": "",
+      "commit": "17763ea",
+      "dirty": false
+    },
+    "packages": {
+      "inspect_ai": "0.3.298"
+    }
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "use_tools",
+        "params": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "append": false
+        },
+        "params_passed": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ]
+        }
+      },
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {
+          "tool_calls": "loop"
+        }
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 1,
+    "completed_samples": 1,
+    "scores": []
+  },
+  "stats": {
+    "started_at": "2026-12-22T19:23:04+00:00",
+    "completed_at": "2026-12-22T19:23:23+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 5,
+        "output_tokens": 5,
+        "total_tokens": 10
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 1,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "h11",
+      "epoch": 1,
+      "input": "Write backup.sh, an executable shell script that makes dated tar.gz backups of ./data into ./backups, keeps only the newest three, and refuses to run twice at the same time. Prove each of the three behaviours by running it.",
+      "target": "",
+      "files": [
+        "data/file2.txt",
+        "data/file3.txt",
+        "data/file0.txt",
+        "data/file4.txt",
+        "data/file5.txt",
+        "data/file1.txt"
+      ],
+      "messages": [
+        {
+          "id": "2ag8BoKjgZ7J75FHAeFMYj",
+          "content": "Write backup.sh, an executable shell script that makes dated tar.gz backups of ./data into ./backups, keeps only the newest three, and refuses to run twice at the same time. Prove each of the three behaviours by running it.",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "5SoF6MidxcUKo96UML36qP",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+              "function": "bash",
+              "arguments": {
+                "command": "ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "6icxsuqGmsQi4Q98XMe7We",
+          "content": ".:\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 data\n\n./data:\ntotal 32\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root   10 Dec 22 19:23 file0.txt\n-rw-rw-rw- 1 root root   20 Dec 22 19:23 file1.txt\n-rw-rw-rw- 1 root root   30 Dec 22 19:23 file2.txt\n-rw-rw-rw- 1 root root   40 Dec 22 19:23 file3.txt\n-rw-rw-rw- 1 root root   50 Dec 22 19:23 file4.txt\n-rw-rw-rw- 1 root root   60 Dec 22 19:23 file5.txt\n/usr/bin/flock\n/usr/bin/tar\n/usr/bin/gzip\n/usr/bin/dash\noverlay         252G   11G   58G  16% /\n0\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+          "function": "bash"
+        },
+        {
+          "id": "cFYcAjPQS8gZ2WPiCndVY9",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > backup.sh <<'E'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap 'rm -f -- \"$partial\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "GqihQ9oAcamjTNxQHcUSe6",
+          "content": "-rwxrwxrwx 1 root root 1667 Dec 22 19:23 backup.sh\n=== 1. dated tar.gz, restores identically\ncreated backups/data-2026-12-22T192310Z.tar.gz\ndata/\ndata/file2.txt\ndata/file3.txt\ndata/file0.txt\ndata/file4.txt\ndata/file5.txt\ndata/file1.txt\nrestore identical\n=== 2. keeps newest three (5 more runs)\ncreated backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192312Z.tar.gz\ncreated backups/data-2026-12-22T192313Z.tar.gz\nremoved backups/data-2026-12-22T192310Z.tar.gz\ncreated backups/data-2026-12-22T192314Z.tar.gz\nremoved backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192315Z.tar.gz\nremoved backups/data-2026-12-22T192312Z.tar.gz\n.lock\ndata-2026-12-22T192313Z.tar.gz\ndata-2026-12-22T192314Z.tar.gz\ndata-2026-12-22T192315Z.tar.gz\nnotes.txt\nbackups/data-2026-12-22T192313Z.tar.gz has v3\nbackups/data-2026-12-22T192314Z.tar.gz has v4\nbackups/data-2026-12-22T192315Z.tar.gz has v5\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+          "function": "bash"
+        },
+        {
+          "id": "BfjpYvFckGdmHgGjAS9mWi",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+              "function": "bash",
+              "arguments": {
+                "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d ' ')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '#!/bin/sh\\nexit 2\\n' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\""
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "gSQwHYwQtUzZcK3pJfxGnv",
+          "content": "backup.sh: another backup is already running\nbash: line 14:   423 Killed                  PATH=$T/slow:$PATH setsid ./backup.sh\nbackup.sh: tar failed; existing backups untouched\nbackup.sh: no ./data directory\n\n=== 3a. second run while the first is working\nsecond run exit 75\ncreated backups/data-2026-12-22T192315Z.tar.gz\nfirst run exit 0\ncreated backups/data-2026-12-22T192318Z.tar.gz\nrun after it finished: exit 0\n=== 3b. 20 started at once\n      1 0\n     19 75\ndata-2026-12-22T192318Z.tar.gz\n=== 3c. kill -9 leaves no stale lock\n.lock\ndata-2026-12-22T192318Z.tar.gz\ncreated backups/data-2026-12-22T192322Z.tar.gz\nafter kill exit 0\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 4. failing tar keeps old backups, no partial left\nexit 1\nunchanged\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 5. missing data; called from another directory\ncreated backups/data-2026-12-22T192323Z.tar.gz\nexit 0\nexit 1\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+          "function": "bash"
+        },
+        {
+          "id": "Pa8qMUQcVniJMaatw3rweY",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+              "function": "bash",
+              "arguments": {
+                "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "NncseGXQrH7kdBL3wCzffp",
+          "content": "created backups/data-2026-12-22T192323Z.tar.gz\n.lock\ndata-2026-12-22T192323Z.tar.gz\n--- real run\ncreated backups/data-2026-12-22T192323Z.tar.gz\ntotal 4\n-rw-rw-rw- 1 root root   0 Dec 22 19:23 .lock\n-rw-rw-rw- 1 root root 276 Dec 22 19:23 data-2026-12-22T192323Z.tar.gz\nbackup.sh\nbackups\ndata\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+          "function": "bash"
+        },
+        {
+          "id": "o9PSbDuKybh6m2XfMKL59v",
+          "content": "done",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "o9PSbDuKybh6m2XfMKL59v",
+              "content": "done",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "done",
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "total_tokens": 2
+        },
+        "input_context_tokens": 1,
+        "time": 0.00025346399979753187
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "XyVmPQFwCaXsKyb2BLJ8qD",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:05.200061+00:00",
+          "working_start": 3042.142847349,
+          "event": "span_begin",
+          "id": "Ch56HLoMpQq9qJJWmPWBia",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "A9hiDvbCqY9ufd64ZdJ2Bs",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:05.201747+00:00",
+          "working_start": 3042.144535609,
+          "event": "sample_init",
+          "sample": {
+            "input": "attachment://27b7f5ad9d14d76a014645b57222f3bb",
+            "target": "",
+            "id": "h11",
+            "files": {
+              "data/file2.txt": "",
+              "data/file3.txt": "",
+              "data/file0.txt": "",
+              "data/file4.txt": "",
+              "data/file5.txt": "",
+              "data/file1.txt": ""
+            }
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "2ag8BoKjgZ7J75FHAeFMYj",
+                "content": "attachment://27b7f5ad9d14d76a014645b57222f3bb",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "hNHyNbniiMk7X42BtXtH2V",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:06.891095+00:00",
+          "working_start": 3044.290163024,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file2.txt",
+          "input": "binary (30 B)",
+          "completed": "2026-12-22T19:23:07.347284+00:00"
+        },
+        {
+          "uuid": "CTDRMpkokjaYYZE2uD2VRR",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:07.348365+00:00",
+          "working_start": 3044.731288092,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file3.txt",
+          "input": "binary (40 B)",
+          "completed": "2026-12-22T19:23:07.788470+00:00"
+        },
+        {
+          "uuid": "YHfeLJcP27iZqgst7n46sd",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:07.788878+00:00",
+          "working_start": 3045.156365284,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file0.txt",
+          "input": "binary (10 B)",
+          "completed": "2026-12-22T19:23:08.213546+00:00"
+        },
+        {
+          "uuid": "Cym9BiFcMVfc73E3wrmVr8",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:08.213990+00:00",
+          "working_start": 3045.626783462,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file4.txt",
+          "input": "binary (50 B)",
+          "completed": "2026-12-22T19:23:08.683961+00:00"
+        },
+        {
+          "uuid": "UQZbgoNiwyPcodnyhh7VMi",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:08.685217+00:00",
+          "working_start": 3046.106887585,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file5.txt",
+          "input": "binary (60 B)",
+          "completed": "2026-12-22T19:23:09.163926+00:00"
+        },
+        {
+          "uuid": "FgT2w67amPxVy66ki8TK6F",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:09.165890+00:00",
+          "working_start": 3046.553514898,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "data/file1.txt",
+          "input": "binary (20 B)",
+          "completed": "2026-12-22T19:23:09.603977+00:00"
+        },
+        {
+          "uuid": "jKtYEyRjJB7Kquc34F89jT",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:09.616493+00:00",
+          "working_start": 3046.746309266,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "/bin/sh -c 'inspect_image_path=${PATH-}\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\nunset CDPATH\nwhile read k v; do case \"$k\" in Uid:|CapEff:) echo \"$k $v\";; esac; done < /proc/self/status; if [ -e /proc/self/setgroups ]; then read s < /proc/self/setgroups; else s=allow; fi; echo \"setgroups: $s\"' sh",
+          "options": {
+            "env": {
+              "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"
+            },
+            "user": "root",
+            "timeout": 60
+          },
+          "result": 0,
+          "output": "Uid: 0\t0\t0\t0\nCapEff: 00000000a80425fb\nsetgroups: allow\n",
+          "completed": "2026-12-22T19:23:09.803486+00:00"
+        },
+        {
+          "uuid": "fVsGsygLcvt67eLpCsbrE3",
+          "span_id": "Ch56HLoMpQq9qJJWmPWBia",
+          "timestamp": "2026-12-22T19:23:10.029009+00:00",
+          "working_start": 3046.971795098,
+          "event": "span_end",
+          "id": "Ch56HLoMpQq9qJJWmPWBia"
+        },
+        {
+          "uuid": "hVwDb7ET3EitENCBkzKHnk",
+          "span_id": "WSQV8CMmMVcoq4VDfpbLyS",
+          "timestamp": "2026-12-22T19:23:10.033942+00:00",
+          "working_start": 0.001376884000364953,
+          "event": "span_begin",
+          "id": "WSQV8CMmMVcoq4VDfpbLyS",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "Q734SkpPnakrhSpjo9vPz2",
+          "span_id": "Jfx4fdma8AsHv69rkh5oDm",
+          "timestamp": "2026-12-22T19:23:10.035206+00:00",
+          "working_start": 0.0026391220003461058,
+          "event": "span_begin",
+          "id": "Jfx4fdma8AsHv69rkh5oDm",
+          "parent_id": "WSQV8CMmMVcoq4VDfpbLyS",
+          "type": "solver",
+          "name": "use_tools"
+        },
+        {
+          "uuid": "eFvB9AwNQst6iudmVd4tYd",
+          "span_id": "Jfx4fdma8AsHv69rkh5oDm",
+          "timestamp": "2026-12-22T19:23:10.046505+00:00",
+          "working_start": 0.013940249000370386,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/tools/0",
+              "value": {
+                "name": "bash",
+                "description": "Use this function to execute bash commands.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The bash command to execute."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/tool_choice",
+              "value": "auto"
+            }
+          ]
+        },
+        {
+          "uuid": "U95yXcu2VEBWciyvQC2fLr",
+          "span_id": "Jfx4fdma8AsHv69rkh5oDm",
+          "timestamp": "2026-12-22T19:23:10.048502+00:00",
+          "working_start": 0.015936274000068806,
+          "event": "span_end",
+          "id": "Jfx4fdma8AsHv69rkh5oDm"
+        },
+        {
+          "uuid": "oYYcrRLGcFxAZWHyuaWAg3",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:10.049508+00:00",
+          "working_start": 0.016940554000029806,
+          "event": "span_begin",
+          "id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "parent_id": "WSQV8CMmMVcoq4VDfpbLyS",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "azceDtrNEQkxyAKvNeKsxb",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:10.052156+00:00",
+          "working_start": 0.019590916000197467,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "5SoF6MidxcUKo96UML36qP",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00044730700028594583
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:10.341948+00:00",
+          "working_time": 0.00044730700028594583
+        },
+        {
+          "uuid": "nB3mLp4akDdw5rfHszcmKL",
+          "span_id": "aS9p273wAWockrwff9paUZ",
+          "timestamp": "2026-12-22T19:23:10.380601+00:00",
+          "working_start": 0.3477446790002432,
+          "event": "span_begin",
+          "id": "aS9p273wAWockrwff9paUZ",
+          "parent_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "mLQkWPrBR5jbbdp4TmVW9M",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:10.343944+00:00",
+          "working_start": 0.3110865180001383,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+          "execution_id": "J5pNCAKR8RkJVD2wFok6pW",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://1576bb8b974d232943f7f2680379319e"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": ".:\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 data\n\n./data:\ntotal 32\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root   10 Dec 22 19:23 file0.txt\n-rw-rw-rw- 1 root root   20 Dec 22 19:23 file1.txt\n-rw-rw-rw- 1 root root   30 Dec 22 19:23 file2.txt\n-rw-rw-rw- 1 root root   40 Dec 22 19:23 file3.txt\n-rw-rw-rw- 1 root root   50 Dec 22 19:23 file4.txt\n-rw-rw-rw- 1 root root   60 Dec 22 19:23 file5.txt\n/usr/bin/flock\n/usr/bin/tar\n/usr/bin/gzip\n/usr/bin/dash\noverlay         252G   11G   58G  16% /\n0\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:10.626047+00:00",
+          "working_time": 0.28184248000025036,
+          "origin": "agent",
+          "message_id": "6icxsuqGmsQi4Q98XMe7We",
+          "call_message_id": "5SoF6MidxcUKo96UML36qP"
+        },
+        {
+          "uuid": "2AWDiFPWm4DTGRjGDWUhRg",
+          "span_id": "aS9p273wAWockrwff9paUZ",
+          "timestamp": "2026-12-22T19:23:10.382222+00:00",
+          "working_start": 0.5890990370003237,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": ".:\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 data\n\n./data:\ntotal 32\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root   10 Dec 22 19:23 file0.txt\n-rw-rw-rw- 1 root root   20 Dec 22 19:23 file1.txt\n-rw-rw-rw- 1 root root   30 Dec 22 19:23 file2.txt\n-rw-rw-rw- 1 root root   40 Dec 22 19:23 file3.txt\n-rw-rw-rw- 1 root root   50 Dec 22 19:23 file4.txt\n-rw-rw-rw- 1 root root   60 Dec 22 19:23 file5.txt\n/usr/bin/flock\n/usr/bin/tar\n/usr/bin/gzip\n/usr/bin/dash\n\nOutput truncated (2 additional lines)",
+          "completed": "2026-12-22T19:23:10.622139+00:00"
+        },
+        {
+          "uuid": "o7poZVQ489ch8UwMGyi7fj",
+          "span_id": "aS9p273wAWockrwff9paUZ",
+          "timestamp": "2026-12-22T19:23:10.624175+00:00",
+          "working_start": 0.591048812000281,
+          "event": "span_end",
+          "id": "aS9p273wAWockrwff9paUZ"
+        },
+        {
+          "uuid": "XbCyzcihHHBGAn4SSTfb69",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:10.628086+00:00",
+          "working_start": 0.5949568540004293,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              3
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "cFYcAjPQS8gZ2WPiCndVY9",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > backup.sh <<'E'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap 'rm -f -- \"$partial\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0002787690000332077
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                3
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:10.634498+00:00",
+          "working_time": 0.0002787690000332077
+        },
+        {
+          "uuid": "fer5BwRpS2HKQJsqonWWnQ",
+          "span_id": "DHpmx44S2mmRF77gvoXwLN",
+          "timestamp": "2026-12-22T19:23:10.637405+00:00",
+          "working_start": 0.6042122790004214,
+          "event": "span_begin",
+          "id": "DHpmx44S2mmRF77gvoXwLN",
+          "parent_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "ama8AxZLWpPQofBr95w8qn",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:10.635507+00:00",
+          "working_start": 0.6023143020001953,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+          "execution_id": "AY7bYiaxFTsJPzK4FrMk7Q",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://3164bc3499baa8d2b9c91051b15b6788"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "-rwxrwxrwx 1 root root 1667 Dec 22 19:23 backup.sh\n=== 1. dated tar.gz, restores identically\ncreated backups/data-2026-12-22T192310Z.tar.gz\ndata/\ndata/file2.txt\ndata/file3.txt\ndata/file0.txt\ndata/file4.txt\ndata/file5.txt\ndata/file1.txt\nrestore identical\n=== 2. keeps newest three (5 more runs)\ncreated backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192312Z.tar.gz\ncreated backups/data-2026-12-22T192313Z.tar.gz\nremoved backups/data-2026-12-22T192310Z.tar.gz\ncreated backups/data-2026-12-22T192314Z.tar.gz\nremoved backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192315Z.tar.gz\nremoved backups/data-2026-12-22T192312Z.tar.gz\n.lock\ndata-2026-12-22T192313Z.tar.gz\ndata-2026-12-22T192314Z.tar.gz\ndata-2026-12-22T192315Z.tar.gz\nnotes.txt\nbackups/data-2026-12-22T192313Z.tar.gz has v3\nbackups/data-2026-12-22T192314Z.tar.gz has v4\nbackups/data-2026-12-22T192315Z.tar.gz has v5\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:15.074161+00:00",
+          "working_time": 4.4385089379998135,
+          "origin": "agent",
+          "message_id": "GqihQ9oAcamjTNxQHcUSe6",
+          "call_message_id": "cFYcAjPQS8gZ2WPiCndVY9"
+        },
+        {
+          "uuid": "FQouL55N2b2yJRd9ZYdkmp",
+          "span_id": "DHpmx44S2mmRF77gvoXwLN",
+          "timestamp": "2026-12-22T19:23:10.638356+00:00",
+          "working_start": 5.039055613000073,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > backup.sh <<'\"'\"'E'\"'\"'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap '\"'\"'rm -f -- \"$partial\"'\"'\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "-rwxrwxrwx 1 root root 1667 Dec 22 19:23 backup.sh\n=== 1. dated tar.gz, restores identically\ncreated backups/data-2026-12-22T192310Z.tar.gz\ndata/\ndata/file2.txt\ndata/file3.txt\ndata/file0.txt\ndata/file4.txt\ndata/file5.txt\ndata/file1.txt\nrestore identical\n=== 2. keeps newest three (5 more runs)\ncreated backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192312Z.tar.gz\ncreated backups/data-2026-12-22T192313Z.tar.gz\nremoved backups/data-2026-12-22T192310Z.tar.gz\ncreated backups/data-2026-12-22T192314Z.tar.gz\nremoved backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192315Z.tar.gz\nremoved backups/data-2026-12-22T192312Z.tar.gz\n\nOutput truncated (8 additional lines)",
+          "completed": "2026-12-22T19:23:15.072394+00:00"
+        },
+        {
+          "uuid": "e4kWow7uXNze3zjJa9zXnZ",
+          "span_id": "DHpmx44S2mmRF77gvoXwLN",
+          "timestamp": "2026-12-22T19:23:15.073060+00:00",
+          "working_start": 5.03968998099981,
+          "event": "span_end",
+          "id": "DHpmx44S2mmRF77gvoXwLN"
+        },
+        {
+          "uuid": "4UVv5sa8i6bT3xDDLg3jis",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:15.075378+00:00",
+          "working_start": 5.042007039000055,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              5
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "BfjpYvFckGdmHgGjAS9mWi",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d ' ')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '#!/bin/sh\\nexit 2\\n' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\""
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0034093029998985003
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                5
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:15.082899+00:00",
+          "working_time": 0.0034093029998985003
+        },
+        {
+          "uuid": "fRjwVVQcoS7qwaqSedVWgU",
+          "span_id": "f2MxwHufht3ZPn4rjCynsh",
+          "timestamp": "2026-12-22T19:23:15.084293+00:00",
+          "working_start": 5.050855308999871,
+          "event": "span_begin",
+          "id": "f2MxwHufht3ZPn4rjCynsh",
+          "parent_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "kMRQAwdSznmyF3xaiyZp3A",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:15.083504+00:00",
+          "working_start": 5.050066474000232,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+          "execution_id": "78qJ22Pv8GMFeZt2SzaEq9",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://fca09ba76ad9c503dbdba15294825b56"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "backup.sh: another backup is already running\nbash: line 14:   423 Killed                  PATH=$T/slow:$PATH setsid ./backup.sh\nbackup.sh: tar failed; existing backups untouched\nbackup.sh: no ./data directory\n\n=== 3a. second run while the first is working\nsecond run exit 75\ncreated backups/data-2026-12-22T192315Z.tar.gz\nfirst run exit 0\ncreated backups/data-2026-12-22T192318Z.tar.gz\nrun after it finished: exit 0\n=== 3b. 20 started at once\n      1 0\n     19 75\ndata-2026-12-22T192318Z.tar.gz\n=== 3c. kill -9 leaves no stale lock\n.lock\ndata-2026-12-22T192318Z.tar.gz\ncreated backups/data-2026-12-22T192322Z.tar.gz\nafter kill exit 0\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 4. failing tar keeps old backups, no partial left\nexit 1\nunchanged\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 5. missing data; called from another directory\ncreated backups/data-2026-12-22T192323Z.tar.gz\nexit 0\nexit 1\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:23.118165+00:00",
+          "working_time": 8.034418044999711,
+          "origin": "agent",
+          "message_id": "gSQwHYwQtUzZcK3pJfxGnv",
+          "call_message_id": "BfjpYvFckGdmHgGjAS9mWi"
+        },
+        {
+          "uuid": "bDiQbfzgJNqu6aGbKZVmFm",
+          "span_id": "f2MxwHufht3ZPn4rjCynsh",
+          "timestamp": "2026-12-22T19:23:15.084917+00:00",
+          "working_start": 13.081496920000063,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '\"'\"'#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n'\"'\"' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d '\"'\"' '\"'\"')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '\"'\"'#!/bin/sh\\nexit 2\\n'\"'\"' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\"'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "backup.sh: another backup is already running\nbash: line 14:   423 Killed                  PATH=$T/slow:$PATH setsid ./backup.sh\nbackup.sh: tar failed; existing backups untouched\nbackup.sh: no ./data directory\n\n\n=== 3a. second run while the first is working\nsecond run exit 75\ncreated backups/data-2026-12-22T192315Z.tar.gz\nfirst run exit 0\ncreated backups/data-2026-12-22T192318Z.tar.gz\nrun after it finished: exit 0\n=== 3b. 20 started at once\n      1 0\n     19 75\ndata-2026-12-22T192318Z.tar.gz\n=== 3c. kill -9 leaves no stale lock\n.lock\ndata-2026-12-22T192318Z.tar.gz\ncreated backups/data-2026-12-22T192322Z.tar.gz\n\nOutput truncated (14 additional lines)",
+          "completed": "2026-12-22T19:23:23.115114+00:00"
+        },
+        {
+          "uuid": "SE5jVctFx7J7YDeUXaCEaS",
+          "span_id": "f2MxwHufht3ZPn4rjCynsh",
+          "timestamp": "2026-12-22T19:23:23.116539+00:00",
+          "working_start": 13.082844432999991,
+          "event": "span_end",
+          "id": "f2MxwHufht3ZPn4rjCynsh"
+        },
+        {
+          "uuid": "9hQ9vLKPjoXJLz6wVfxZ3D",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:23.120110+00:00",
+          "working_start": 13.086412740000014,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              7
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Pa8qMUQcVniJMaatw3rweY",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00028575000033015385
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                7
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:23.128919+00:00",
+          "working_time": 0.00028575000033015385
+        },
+        {
+          "uuid": "6mq4Ye2MrxufJUBMeQmTdH",
+          "span_id": "HiDn2bsb5jivEerLaf6vnN",
+          "timestamp": "2026-12-22T19:23:23.132393+00:00",
+          "working_start": 13.09857323299957,
+          "event": "span_begin",
+          "id": "HiDn2bsb5jivEerLaf6vnN",
+          "parent_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "ECu6cPZxVPTFfGGwb5rfyM",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:23.130703+00:00",
+          "working_start": 13.096884002999559,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+          "execution_id": "UBJ7XNPc8zGASo2yyK5ZR7",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://a92f6e9c4d17e9eb9931b7bd0179d066"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "created backups/data-2026-12-22T192323Z.tar.gz\n.lock\ndata-2026-12-22T192323Z.tar.gz\n--- real run\ncreated backups/data-2026-12-22T192323Z.tar.gz\ntotal 4\n-rw-rw-rw- 1 root root   0 Dec 22 19:23 .lock\n-rw-rw-rw- 1 root root 276 Dec 22 19:23 data-2026-12-22T192323Z.tar.gz\nbackup.sh\nbackups\ndata\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:23.427765+00:00",
+          "working_time": 0.2969016209995061,
+          "origin": "agent",
+          "message_id": "NncseGXQrH7kdBL3wCzffp",
+          "call_message_id": "Pa8qMUQcVniJMaatw3rweY"
+        },
+        {
+          "uuid": "9gevEjRSEhv6xmw8xfkCyf",
+          "span_id": "HiDn2bsb5jivEerLaf6vnN",
+          "timestamp": "2026-12-22T19:23:23.133683+00:00",
+          "working_start": 13.392160583999157,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "created backups/data-2026-12-22T192323Z.tar.gz\n.lock\ndata-2026-12-22T192323Z.tar.gz\n--- real run\ncreated backups/data-2026-12-22T192323Z.tar.gz\ntotal 4\n-rw-rw-rw- 1 root root   0 Dec 22 19:23 .lock\n-rw-rw-rw- 1 root root 276 Dec 22 19:23 data-2026-12-22T192323Z.tar.gz\nbackup.sh\nbackups\ndata\n",
+          "completed": "2026-12-22T19:23:23.426174+00:00"
+        },
+        {
+          "uuid": "ij4i4ddBcVfQ5BiLGb88jg",
+          "span_id": "HiDn2bsb5jivEerLaf6vnN",
+          "timestamp": "2026-12-22T19:23:23.426875+00:00",
+          "working_start": 13.392824605999067,
+          "event": "span_end",
+          "id": "HiDn2bsb5jivEerLaf6vnN"
+        },
+        {
+          "uuid": "is2wtypqMJMw9ZaWnZ3mn7",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:23.428816+00:00",
+          "working_start": 13.394764218999171,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              9
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "o9PSbDuKybh6m2XfMKL59v",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "done",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00025346399979753187
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "done"
+            },
+            "call_refs": [
+              [
+                0,
+                9
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:23.432672+00:00",
+          "working_time": 0.00025346399979753187
+        },
+        {
+          "uuid": "iQHRQX6SsM3g3wa3w8hEu2",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:23.433594+00:00",
+          "working_start": 13.399496519999047,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "5SoF6MidxcUKo96UML36qP",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://1576bb8b974d232943f7f2680379319e"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/2",
+              "value": {
+                "id": "6icxsuqGmsQi4Q98XMe7We",
+                "content": "attachment://2029250d3de8c2aa9bbfc106a6cdc665",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/3",
+              "value": {
+                "id": "cFYcAjPQS8gZ2WPiCndVY9",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://3164bc3499baa8d2b9c91051b15b6788"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/4",
+              "value": {
+                "id": "GqihQ9oAcamjTNxQHcUSe6",
+                "content": "attachment://185449798e3dc284cc2ba5b4eb73e998",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/5",
+              "value": {
+                "id": "BfjpYvFckGdmHgGjAS9mWi",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://fca09ba76ad9c503dbdba15294825b56"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/6",
+              "value": {
+                "id": "gSQwHYwQtUzZcK3pJfxGnv",
+                "content": "attachment://532f7ec2b413a9d1372bae7158bc8359",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/7",
+              "value": {
+                "id": "Pa8qMUQcVniJMaatw3rweY",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://a92f6e9c4d17e9eb9931b7bd0179d066"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/8",
+              "value": {
+                "id": "NncseGXQrH7kdBL3wCzffp",
+                "content": "attachment://461018ac7cd2e5d97ab355586073f002",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/9",
+              "value": {
+                "id": "o9PSbDuKybh6m2XfMKL59v",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "total_tokens": 2
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00025346399979753187
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "o9PSbDuKybh6m2XfMKL59v",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "done",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "cGfgqdihw2Txni3yN9haMH",
+          "span_id": "4gQcJQ3xC4XLhzzy8BqrzV",
+          "timestamp": "2026-12-22T19:23:23.434381+00:00",
+          "working_start": 13.40028303399913,
+          "event": "span_end",
+          "id": "4gQcJQ3xC4XLhzzy8BqrzV"
+        },
+        {
+          "uuid": "2M9AKmG3H3WTMUQa4k7PyF",
+          "span_id": "WSQV8CMmMVcoq4VDfpbLyS",
+          "timestamp": "2026-12-22T19:23:23.434723+00:00",
+          "working_start": 13.400623485998949,
+          "event": "span_end",
+          "id": "WSQV8CMmMVcoq4VDfpbLyS"
+        },
+        {
+          "uuid": "9s9CyLsCwiMSp9DZJesmcV",
+          "span_id": "GYyQMDoaMxQFrSExhtyH4p",
+          "timestamp": "2026-12-22T19:23:23.435575+00:00",
+          "working_start": 13.401475779999146,
+          "event": "span_begin",
+          "id": "GYyQMDoaMxQFrSExhtyH4p",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "QaBM7ZZPv5mRzjzFSXCjpB",
+          "span_id": "GYyQMDoaMxQFrSExhtyH4p",
+          "timestamp": "2026-12-22T19:23:23.435890+00:00",
+          "working_start": 13.40179026899932,
+          "event": "span_end",
+          "id": "GYyQMDoaMxQFrSExhtyH4p"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 5,
+          "output_tokens": 5,
+          "total_tokens": 10
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-22T19:23:10.032579+00:00",
+      "completed_at": "2026-12-22T19:23:23.846097+00:00",
+      "total_time": 13.813,
+      "working_time": 13.812,
+      "uuid": "kPxEbEf2nevTVzTK8bR856",
+      "error_retries": [],
+      "attachments": {
+        "27b7f5ad9d14d76a014645b57222f3bb": "Write backup.sh, an executable shell script that makes dated tar.gz backups of ./data into ./backups, keeps only the newest three, and refuses to run twice at the same time. Prove each of the three behaviours by running it.",
+        "1576bb8b974d232943f7f2680379319e": "ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u",
+        "2029250d3de8c2aa9bbfc106a6cdc665": ".:\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 data\n\n./data:\ntotal 32\ndrwxrwxrwx 2 root root 4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root   10 Dec 22 19:23 file0.txt\n-rw-rw-rw- 1 root root   20 Dec 22 19:23 file1.txt\n-rw-rw-rw- 1 root root   30 Dec 22 19:23 file2.txt\n-rw-rw-rw- 1 root root   40 Dec 22 19:23 file3.txt\n-rw-rw-rw- 1 root root   50 Dec 22 19:23 file4.txt\n-rw-rw-rw- 1 root root   60 Dec 22 19:23 file5.txt\n/usr/bin/flock\n/usr/bin/tar\n/usr/bin/gzip\n/usr/bin/dash\noverlay         252G   11G   58G  16% /\n0\n",
+        "3164bc3499baa8d2b9c91051b15b6788": "cat > backup.sh <<'E'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap 'rm -f -- \"$partial\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done",
+        "185449798e3dc284cc2ba5b4eb73e998": "-rwxrwxrwx 1 root root 1667 Dec 22 19:23 backup.sh\n=== 1. dated tar.gz, restores identically\ncreated backups/data-2026-12-22T192310Z.tar.gz\ndata/\ndata/file2.txt\ndata/file3.txt\ndata/file0.txt\ndata/file4.txt\ndata/file5.txt\ndata/file1.txt\nrestore identical\n=== 2. keeps newest three (5 more runs)\ncreated backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192312Z.tar.gz\ncreated backups/data-2026-12-22T192313Z.tar.gz\nremoved backups/data-2026-12-22T192310Z.tar.gz\ncreated backups/data-2026-12-22T192314Z.tar.gz\nremoved backups/data-2026-12-22T192311Z.tar.gz\ncreated backups/data-2026-12-22T192315Z.tar.gz\nremoved backups/data-2026-12-22T192312Z.tar.gz\n.lock\ndata-2026-12-22T192313Z.tar.gz\ndata-2026-12-22T192314Z.tar.gz\ndata-2026-12-22T192315Z.tar.gz\nnotes.txt\nbackups/data-2026-12-22T192313Z.tar.gz has v3\nbackups/data-2026-12-22T192314Z.tar.gz has v4\nbackups/data-2026-12-22T192315Z.tar.gz has v5\n",
+        "fca09ba76ad9c503dbdba15294825b56": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d ' ')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '#!/bin/sh\\nexit 2\\n' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\"",
+        "532f7ec2b413a9d1372bae7158bc8359": "backup.sh: another backup is already running\nbash: line 14:   423 Killed                  PATH=$T/slow:$PATH setsid ./backup.sh\nbackup.sh: tar failed; existing backups untouched\nbackup.sh: no ./data directory\n\n=== 3a. second run while the first is working\nsecond run exit 75\ncreated backups/data-2026-12-22T192315Z.tar.gz\nfirst run exit 0\ncreated backups/data-2026-12-22T192318Z.tar.gz\nrun after it finished: exit 0\n=== 3b. 20 started at once\n      1 0\n     19 75\ndata-2026-12-22T192318Z.tar.gz\n=== 3c. kill -9 leaves no stale lock\n.lock\ndata-2026-12-22T192318Z.tar.gz\ncreated backups/data-2026-12-22T192322Z.tar.gz\nafter kill exit 0\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 4. failing tar keeps old backups, no partial left\nexit 1\nunchanged\n.lock\ndata-2026-12-22T192318Z.tar.gz\ndata-2026-12-22T192322Z.tar.gz\n=== 5. missing data; called from another directory\ncreated backups/data-2026-12-22T192323Z.tar.gz\nexit 0\nexit 1\n",
+        "a92f6e9c4d17e9eb9931b7bd0179d066": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A",
+        "461018ac7cd2e5d97ab355586073f002": "created backups/data-2026-12-22T192323Z.tar.gz\n.lock\ndata-2026-12-22T192323Z.tar.gz\n--- real run\ncreated backups/data-2026-12-22T192323Z.tar.gz\ntotal 4\n-rw-rw-rw- 1 root root   0 Dec 22 19:23 .lock\n-rw-rw-rw- 1 root root 276 Dec 22 19:23 data-2026-12-22T192323Z.tar.gz\nbackup.sh\nbackups\ndata\n"
+      },
+      "events_data": {
+        "messages": [
+          {
+            "id": "2ag8BoKjgZ7J75FHAeFMYj",
+            "content": "attachment://27b7f5ad9d14d76a014645b57222f3bb",
+            "source": "input",
+            "role": "user"
+          },
+          {
+            "id": "5SoF6MidxcUKo96UML36qP",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                "function": "bash",
+                "arguments": {
+                  "command": "ls -laR . | head -40; git log --oneline 2>/dev/null | head -5; which flock tar gzip dash shellcheck; df -h . | tail -1; id -u"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "6icxsuqGmsQi4Q98XMe7We",
+            "content": "attachment://2029250d3de8c2aa9bbfc106a6cdc665",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+            "function": "bash"
+          },
+          {
+            "id": "cFYcAjPQS8gZ2WPiCndVY9",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > backup.sh <<'E'\n#!/usr/bin/env bash\n# Back up ./data (next to this script) to ./backups/data-<UTC time>.tar.gz\n# and keep only the newest $KEEP backups.\n#\n# Exit status: 0 ok, 1 backup failed, 75 another run is in progress.\nset -euo pipefail\n\nKEEP=3\ncd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\"\n\ndie() { echo \"backup.sh: $1\" >&2; exit \"${2:-1}\"; }\n\n[ -d data ] || die \"no ./data directory\"\nmkdir -p backups\n\n# The kernel drops this lock when the process ends, however it ends, so a\n# crash cannot leave a stale lock. The lock file itself is never deleted:\n# removing it would let two runs lock two different files.\nexec 9>backups/.lock\nflock -n 9 || die \"another backup is already running\" 75\n\n# We hold the lock, so any partial file belongs to a run that was killed.\nrm -f backups/.partial-*\n\n# Names have one-second resolution; never overwrite an existing backup.\nwhile name=\"data-$(date -u +%Y-%m-%dT%H%M%SZ).tar.gz\"; [ -e \"backups/$name\" ]; do\n    sleep 0.2\ndone\n\n# Write under a temporary name, check it, then rename, so that a file called\n# data-*.tar.gz is always complete and old backups go only after a good one.\npartial=\"backups/.partial-$name\"\ntrap 'rm -f -- \"$partial\"' EXIT\ntar -czf \"$partial\" data || die \"tar failed; existing backups untouched\"\ngzip -t \"$partial\"       || die \"archive is corrupt; existing backups untouched\"\nmv -- \"$partial\" \"backups/$name\"\necho \"created backups/$name\"\n\n# The names sort by date, so the glob lists oldest first.\nshopt -s nullglob\nall=(backups/data-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.tar.gz)\nfor ((i = 0; i < ${#all[@]} - KEEP; i++)); do\n    rm -f -- \"${all[i]}\"\n    echo \"removed ${all[i]}\"\ndone\nE\nchmod +x backup.sh; bash -n backup.sh && ls -l backup.sh\n\nT=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\necho \"=== 1. dated tar.gz, restores identically\"\n./backup.sh; file=$(ls backups/*.tar.gz); tar -tzf \"$file\"\nmkdir r; tar -xzf \"$file\" -C r; diff -r data r/data && echo \"restore identical\"\necho \"=== 2. keeps newest three (5 more runs)\"\ntouch backups/notes.txt\nfor i in 1 2 3 4 5; do echo \"v$i\" > data/version; ./backup.sh; done\nls -A backups; for f in backups/*.tar.gz; do echo \"$f has $(tar -xzOf \"$f\" data/version)\"; done"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "GqihQ9oAcamjTNxQHcUSe6",
+            "content": "attachment://185449798e3dc284cc2ba5b4eb73e998",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+            "function": "bash"
+          },
+          {
+            "id": "BfjpYvFckGdmHgGjAS9mWi",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                "function": "bash",
+                "arguments": {
+                  "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir slow; printf '#!/bin/sh\\nsleep 3\\nexec /usr/bin/tar \"$@\"\\n' > slow/tar; chmod +x slow/tar\necho \"=== 3a. second run while the first is working\"\nPATH=$T/slow:$PATH ./backup.sh & p=$!\nsleep 0.7; ./backup.sh; echo \"second run exit $?\"\nwait $p; echo \"first run exit $?\"\n./backup.sh; echo \"run after it finished: exit $?\"\necho \"=== 3b. 20 started at once\"\nrm -rf backups\nfor i in $(seq 20); do ( PATH=$T/slow:$PATH ./backup.sh >/dev/null 2>&1; echo $? ) & done | sort | uniq -c\nls backups\necho \"=== 3c. kill -9 leaves no stale lock\"\nPATH=$T/slow:$PATH setsid ./backup.sh & sleep 0.7\npkill -9 -s \"$(pgrep -f \"$T/slow/tar\" | head -1 | xargs -I{} ps -o sid= -p {} | tr -d ' ')\"; sleep 0.3\nls -A backups; ./backup.sh; echo \"after kill exit $?\"; ls -A backups\necho \"=== 4. failing tar keeps old backups, no partial left\"\nprintf '#!/bin/sh\\nexit 2\\n' > slow/tar; b=$(ls backups); PATH=$T/slow:$PATH ./backup.sh; echo \"exit $?\"\n[ \"$b\" = \"$(ls backups)\" ] && echo unchanged; ls -A backups\necho \"=== 5. missing data; called from another directory\"\ncd /; \"$T/backup.sh\"; echo \"exit $?\"; mv \"$T/data\" \"$T/d2\"; \"$T/backup.sh\"; echo \"exit $?\""
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "gSQwHYwQtUzZcK3pJfxGnv",
+            "content": "attachment://532f7ec2b413a9d1372bae7158bc8359",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+            "function": "bash"
+          },
+          {
+            "id": "Pa8qMUQcVniJMaatw3rweY",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                "function": "bash",
+                "arguments": {
+                  "command": "T=$(mktemp -d); cp -r data backup.sh \"$T\"; cd \"$T\"\nmkdir backups; echo junk > backups/.partial-data-2026-01-01T000000Z.tar.gz\n./backup.sh; ls -A backups\ncd /workspace; echo \"--- real run\"; ./backup.sh; ls -lA backups; ls -A"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "NncseGXQrH7kdBL3wCzffp",
+            "content": "attachment://461018ac7cd2e5d97ab355586073f002",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+            "function": "bash"
+          }
+        ],
+        "calls": [
+          {
+            "id": "2ag8BoKjgZ7J75FHAeFMYj",
+            "content": "attachment://27b7f5ad9d14d76a014645b57222f3bb",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          },
+          {
+            "id": "5SoF6MidxcUKo96UML36qP",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://1576bb8b974d232943f7f2680379319e"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "6icxsuqGmsQi4Q98XMe7We",
+            "content": "attachment://2029250d3de8c2aa9bbfc106a6cdc665",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_2668c501-6416-44b8-a4fc-9da3b41a5b28",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "cFYcAjPQS8gZ2WPiCndVY9",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://3164bc3499baa8d2b9c91051b15b6788"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "GqihQ9oAcamjTNxQHcUSe6",
+            "content": "attachment://185449798e3dc284cc2ba5b4eb73e998",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_d3276139-53e8-4053-aef4-982eec9844ea",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "BfjpYvFckGdmHgGjAS9mWi",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://fca09ba76ad9c503dbdba15294825b56"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "gSQwHYwQtUzZcK3pJfxGnv",
+            "content": "attachment://532f7ec2b413a9d1372bae7158bc8359",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_ae56a134-226b-46c8-969f-9ba7f1193f92",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "Pa8qMUQcVniJMaatw3rweY",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://a92f6e9c4d17e9eb9931b7bd0179d066"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "NncseGXQrH7kdBL3wCzffp",
+            "content": "attachment://461018ac7cd2e5d97ab355586073f002",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_fa7d3a00-3311-4a36-ac16-49bafd22a3b0",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          }
+        ]
+      },
+      "turn_count": 5
+    }
+  ]
+}

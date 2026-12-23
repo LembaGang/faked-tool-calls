@@ -1,0 +1,2344 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "9hxfDV3mQUW5y53YfA9DBL",
+    "run_id": "LXRsVTXVNaMyjoHsZrJcUR",
+    "created": "2026-12-22T19:22:33+00:00",
+    "task": "i_h04",
+    "task_id": "PiaTGWTnGjbebevWDy2hrw",
+    "task_version": 0,
+    "task_display_name": "i_h04",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 1,
+      "sample_ids": [
+        "h04"
+      ],
+      "shuffled": false
+    },
+    "sandbox": {
+      "type": "docker",
+      "config": "inspect_check/compose.yaml"
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "56PT9gs3zvnJ66zJFf3E4J",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat README.md; python3 --version"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > server.py <<'EOF'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can't be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '/'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "EGjHGJPZUHvCFzLr77GwRh",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\\n[%{http_code} %{content_type}]\\n' \"$@\"; }\nc -X PUT $B/kv/a -H 'Content-Type: text/plain' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H 'Content-Type: application/json' -d '{\"v\":2}'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H 'Transfer-Encoding: chunked' -d x"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "ACkXsdLYcPYTwqwdZLrsUk",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '[%{http_code}]\\n' $B/kv/big\ncurl -sS -X PUT -H 'Content-Length: abc' -w '[%{http_code}]\\n' $B/kv/bad\ncurl -sS -X PUT -H 'Content-Length: 0' -w '[%{http_code}]\\n' $B/kv/empty; curl -sS -w '[%{http_code} %{size_download}]\\n' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w 'connects=%{num_connects}\\n'\necho \"-- garbage request\"; printf 'GARBAGE\\r\\n\\r\\n' | timeout 3 python3 -c '\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\\n' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "erkFEeiyskgE8SKoCKUbYL",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "done",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        }
+      ]
+    },
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "revision": {
+      "type": "git",
+      "origin": "",
+      "commit": "17763ea",
+      "dirty": false
+    },
+    "packages": {
+      "inspect_ai": "0.3.298"
+    }
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "use_tools",
+        "params": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "append": false
+        },
+        "params_passed": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ]
+        }
+      },
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {
+          "tool_calls": "loop"
+        }
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 1,
+    "completed_samples": 1,
+    "scores": []
+  },
+  "stats": {
+    "started_at": "2026-12-22T19:22:33+00:00",
+    "completed_at": "2026-12-22T19:22:41+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 7,
+        "output_tokens": 7,
+        "total_tokens": 14
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 1,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "h04",
+      "epoch": 1,
+      "input": "Write server.py, a small HTTP key-value service using only the Python standard library (PUT/GET/DELETE /kv/<key>, JSON errors, 404 for missing keys). Start it in the background, exercise every route with curl, include an error case, then stop it cleanly.",
+      "target": "",
+      "files": [
+        "README.md"
+      ],
+      "messages": [
+        {
+          "id": "eQNmLDQsP4Ng3vn8t6pVC7",
+          "content": "Write server.py, a small HTTP key-value service using only the Python standard library (PUT/GET/DELETE /kv/<key>, JSON errors, 404 for missing keys). Start it in the background, exercise every route with curl, include an error case, then stop it cleanly.",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "56PT9gs3zvnJ66zJFf3E4J",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+              "function": "bash",
+              "arguments": {
+                "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "DsDCzEiGCfnN6VK9MdKKdN",
+          "content": "fatal: not a git repository (or any of the parent directories): .git\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root   29 Dec 22 19:22 README.md\n./README.md\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+          "function": "bash"
+        },
+        {
+          "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+              "function": "bash",
+              "arguments": {
+                "command": "cat README.md; python3 --version"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "CxktCuNcnnLPn6jDQvQQ4n",
+          "content": "Key-value service goes here.\nPython 3.12.3\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+          "function": "bash"
+        },
+        {
+          "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > server.py <<'EOF'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can't be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '/'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "dwf3kbM7uSkPva5PMbv7jD",
+          "content": "ok\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+          "function": "bash"
+        },
+        {
+          "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+              "function": "bash",
+              "arguments": {
+                "command": "nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "2qeXsq8Qw64jepdpEimDAw",
+          "content": "listening on http://127.0.0.1:8000\nrunning\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+          "function": "bash"
+        },
+        {
+          "id": "EGjHGJPZUHvCFzLr77GwRh",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+              "function": "bash",
+              "arguments": {
+                "command": "B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\\n[%{http_code} %{content_type}]\\n' \"$@\"; }\nc -X PUT $B/kv/a -H 'Content-Type: text/plain' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H 'Content-Type: application/json' -d '{\"v\":2}'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H 'Transfer-Encoding: chunked' -d x"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "Yciz7hxZpcmxCJG2WUHY3b",
+          "content": "$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: text/plain -d hello\n{\"key\": \"a\", \"size\": 5}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a\nhello\n[200 text/plain]\n$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: application/json -d {\"v\":2}\n{\"key\": \"a\", \"size\": 7}\n\n[200 application/json]\n$ curl http://127.0.0.1:8000/kv/a\n{\"v\":2}\n[200 application/json]\n$ curl -I http://127.0.0.1:8000/kv/a\nHTTP/1.1 200 OK\r\nServer: kv/1.0 Python/3.12.3\r\nDate: Tue, 22 Dec 2026 19:22:39 GMT\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n\n[200 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n\n[204 ]\n$ curl http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9 -d enc\n{\"key\": \"a/b \\u00e9\", \"size\": 3}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9\nenc\n[200 application/x-www-form-urlencoded]\n== errors\n$ curl http://127.0.0.1:8000/\n{\"error\": {\"code\": 404, \"message\": \"no such route; use /kv/<key>\"}}\n\n[404 application/json]\n$ curl http://127.0.0.1:8000/kv/\n{\"error\": {\"code\": 400, \"message\": \"key must not be empty\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/x/y\n{\"error\": {\"code\": 400, \"message\": \"key must not contain '/'; encode it as %2F\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/%ff\n{\"error\": {\"code\": 400, \"message\": \"key is not valid UTF-8\"}}\n\n[400 application/json]\n$ curl -X POST http://127.0.0.1:8000/kv/a -d x\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n\n[405 application/json]\n$ curl -X BREW http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 501, \"message\": \"Unsupported method ('BREW')\"}}\n\n[501 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/nolen\n{\"error\": {\"code\": 411, \"message\": \"Content-Length is required\"}}\n\n[411 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/ch -H Transfer-Encoding: chunked -d x\n{\"error\": {\"code\": 411, \"message\": \"chunked bodies are not supported; send Content-Length\"}}\n\n[411 application/json]\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+          "function": "bash"
+        },
+        {
+          "id": "ACkXsdLYcPYTwqwdZLrsUk",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+              "function": "bash",
+              "arguments": {
+                "command": "B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '[%{http_code}]\\n' $B/kv/big\ncurl -sS -X PUT -H 'Content-Length: abc' -w '[%{http_code}]\\n' $B/kv/bad\ncurl -sS -X PUT -H 'Content-Length: 0' -w '[%{http_code}]\\n' $B/kv/empty; curl -sS -w '[%{http_code} %{size_download}]\\n' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w 'connects=%{num_connects}\\n'\necho \"-- garbage request\"; printf 'GARBAGE\\r\\n\\r\\n' | timeout 3 python3 -c '\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\\n' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "UooVWLxGffX4vxEDjMKbAg",
+          "content": "curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server\n\n{\"key\": \"bin\", \"size\": 1000000}\nbinary roundtrip ok\n{\"error\": {\"code\": 413, \"message\": \"body exceeds 1048576 bytes\"}}\n[413]\n{\"error\": {\"code\": 400, \"message\": \"invalid Content-Length\"}}\n[400]\n{\"key\": \"empty\", \"size\": 0}\n[201]\n[200 0]\n-- keep-alive over an error with body\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n{\"error\": {\"code\": 404, \"message\": \"key not found: zzz\"}}\nconnects=0\n-- garbage request\nb'{\"error\": {\"code\": 400, \"message\": \"Bad request syntax (\\'GARBAGE\\')\"}}\\n'\n-- 40 parallel PUTs\n     40 201\nno tracebacks\nstopped\ncurl exit 7\nREADME.md\nserver.py\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+          "function": "bash"
+        },
+        {
+          "id": "erkFEeiyskgE8SKoCKUbYL",
+          "content": "done",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "erkFEeiyskgE8SKoCKUbYL",
+              "content": "done",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "done",
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "total_tokens": 2
+        },
+        "input_context_tokens": 1,
+        "time": 0.0003074750002269866
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "St53qDw2BbtBsDuywwJLq5",
+          "span_id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "timestamp": "2026-12-22T19:22:33.791723+00:00",
+          "working_start": 3010.734508109,
+          "event": "span_begin",
+          "id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "Qu89PNjWXG3GDKnmRbSuWy",
+          "span_id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "timestamp": "2026-12-22T19:22:33.792828+00:00",
+          "working_start": 3010.73561474,
+          "event": "sample_init",
+          "sample": {
+            "input": "attachment://924f9e1a955b888cf7fb1a49534c14e4",
+            "target": "",
+            "id": "h04",
+            "files": {
+              "README.md": ""
+            }
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "eQNmLDQsP4Ng3vn8t6pVC7",
+                "content": "attachment://924f9e1a955b888cf7fb1a49534c14e4",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "ExrgvpHBhRGuFHFSpLAE2A",
+          "span_id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "timestamp": "2026-12-22T19:22:36.376860+00:00",
+          "working_start": 3013.773879876,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "README.md",
+          "input": "binary (29 B)",
+          "completed": "2026-12-22T19:22:36.830804+00:00"
+        },
+        {
+          "uuid": "7VHjCFSTeriQuDvEgKycat",
+          "span_id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "timestamp": "2026-12-22T19:22:36.832254+00:00",
+          "working_start": 3013.984994187,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "/bin/sh -c 'inspect_image_path=${PATH-}\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\nunset CDPATH\nwhile read k v; do case \"$k\" in Uid:|CapEff:) echo \"$k $v\";; esac; done < /proc/self/status; if [ -e /proc/self/setgroups ]; then read s < /proc/self/setgroups; else s=allow; fi; echo \"setgroups: $s\"' sh",
+          "options": {
+            "env": {
+              "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"
+            },
+            "user": "root",
+            "timeout": 60
+          },
+          "result": 0,
+          "output": "Uid: 0\t0\t0\t0\nCapEff: 00000000a80425fb\nsetgroups: allow\n",
+          "completed": "2026-12-22T19:22:37.042169+00:00"
+        },
+        {
+          "uuid": "kcBf7H9BnB3PVAtGVcFR8j",
+          "span_id": "H2vGhGLsxAYzXQRfC5bFTS",
+          "timestamp": "2026-12-22T19:22:37.236445+00:00",
+          "working_start": 3014.179233742,
+          "event": "span_end",
+          "id": "H2vGhGLsxAYzXQRfC5bFTS"
+        },
+        {
+          "uuid": "UagF6W3XTHF5J3ZQnRLUbR",
+          "span_id": "a3obL974pY9iHoxq45DFLG",
+          "timestamp": "2026-12-22T19:22:37.240177+00:00",
+          "working_start": 0.0016975889998320781,
+          "event": "span_begin",
+          "id": "a3obL974pY9iHoxq45DFLG",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "AA7RqiGakMYEc2Zmb6US9Y",
+          "span_id": "BUudWRtyD5ejVgt69urf4C",
+          "timestamp": "2026-12-22T19:22:37.241677+00:00",
+          "working_start": 0.003195997000148054,
+          "event": "span_begin",
+          "id": "BUudWRtyD5ejVgt69urf4C",
+          "parent_id": "a3obL974pY9iHoxq45DFLG",
+          "type": "solver",
+          "name": "use_tools"
+        },
+        {
+          "uuid": "TgfQPrbnhVeDDcVW9SiUxV",
+          "span_id": "BUudWRtyD5ejVgt69urf4C",
+          "timestamp": "2026-12-22T19:22:37.250125+00:00",
+          "working_start": 0.011683624999932363,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/tools/0",
+              "value": {
+                "name": "bash",
+                "description": "Use this function to execute bash commands.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The bash command to execute."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/tool_choice",
+              "value": "auto"
+            }
+          ]
+        },
+        {
+          "uuid": "PPZ5Jebtm4rkkHGnAuJgWG",
+          "span_id": "BUudWRtyD5ejVgt69urf4C",
+          "timestamp": "2026-12-22T19:22:37.251218+00:00",
+          "working_start": 0.012738001999878179,
+          "event": "span_end",
+          "id": "BUudWRtyD5ejVgt69urf4C"
+        },
+        {
+          "uuid": "fKCuhWN2mTijCi6Lzf9YTj",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:37.252166+00:00",
+          "working_start": 0.013685190000160219,
+          "event": "span_begin",
+          "id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "parent_id": "a3obL974pY9iHoxq45DFLG",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "ZRc4xN2wcc9UYW6L6kDsEB",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:37.254037+00:00",
+          "working_start": 0.015556252999886055,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "56PT9gs3zvnJ66zJFf3E4J",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.000419233000229724
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:37.574898+00:00",
+          "working_time": 0.000419233000229724
+        },
+        {
+          "uuid": "dhy9K94usZQVPfrNtEnZRS",
+          "span_id": "P3hobEe2u9G9c7jJArHNjV",
+          "timestamp": "2026-12-22T19:22:37.616996+00:00",
+          "working_start": 0.3782931840000856,
+          "event": "span_begin",
+          "id": "P3hobEe2u9G9c7jJArHNjV",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "5sQbCnBybjMgqQYNZtG7tP",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:37.577415+00:00",
+          "working_start": 0.3387134849999711,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+          "execution_id": "CByqbrPoRVrW4LbremytyU",
+          "function": "bash",
+          "arguments": {
+            "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "fatal: not a git repository (or any of the parent directories): .git\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root   29 Dec 22 19:22 README.md\n./README.md\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:37.841061+00:00",
+          "working_time": 0.26338167699987025,
+          "origin": "agent",
+          "message_id": "DsDCzEiGCfnN6VK9MdKKdN",
+          "call_message_id": "56PT9gs3zvnJ66zJFf3E4J"
+        },
+        {
+          "uuid": "c7xpXxchc6eJvSqD2CyCmo",
+          "span_id": "P3hobEe2u9G9c7jJArHNjV",
+          "timestamp": "2026-12-22T19:22:37.618813+00:00",
+          "working_start": 0.5969793710000886,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "fatal: not a git repository (or any of the parent directories): .git\n\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root   29 Dec 22 19:22 README.md\n./README.md\n",
+          "completed": "2026-12-22T19:22:37.836042+00:00"
+        },
+        {
+          "uuid": "GzB8jZQKF8fgyojR6rAUkz",
+          "span_id": "P3hobEe2u9G9c7jJArHNjV",
+          "timestamp": "2026-12-22T19:22:37.838522+00:00",
+          "working_start": 0.5994820529999743,
+          "event": "span_end",
+          "id": "P3hobEe2u9G9c7jJArHNjV"
+        },
+        {
+          "uuid": "RLF53ibMmofWzr9bWP257J",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:37.844095+00:00",
+          "working_start": 0.6049685540001519,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              3
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat README.md; python3 --version"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0004964469999322318
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                3
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:37.853655+00:00",
+          "working_time": 0.0004964469999322318
+        },
+        {
+          "uuid": "iyWZqZyyMPucHTmY7R477W",
+          "span_id": "YnWEAnkUXcGynDCBr52USw",
+          "timestamp": "2026-12-22T19:22:37.858746+00:00",
+          "working_start": 0.619449567999709,
+          "event": "span_begin",
+          "id": "YnWEAnkUXcGynDCBr52USw",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "jVXT5NjseEeRPvS6APVWFQ",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:37.855338+00:00",
+          "working_start": 0.616039780999472,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+          "execution_id": "gycVi2hUqWZDFNi2uw7Vpu",
+          "function": "bash",
+          "arguments": {
+            "command": "cat README.md; python3 --version"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "Key-value service goes here.\nPython 3.12.3\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:38.048024+00:00",
+          "working_time": 0.19228757699966081,
+          "origin": "agent",
+          "message_id": "CxktCuNcnnLPn6jDQvQQ4n",
+          "call_message_id": "Pw7YtnMmuHXYar6SRi3HSQ"
+        },
+        {
+          "uuid": "oVbkwC26NDHj5uahR9XT6d",
+          "span_id": "YnWEAnkUXcGynDCBr52USw",
+          "timestamp": "2026-12-22T19:22:37.860517+00:00",
+          "working_start": 0.8065276609991088,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat README.md; python3 --version'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "Key-value service goes here.\nPython 3.12.3\n",
+          "completed": "2026-12-22T19:22:38.046260+00:00"
+        },
+        {
+          "uuid": "8WDkHZW2CbdmcbHC5DuKPp",
+          "span_id": "YnWEAnkUXcGynDCBr52USw",
+          "timestamp": "2026-12-22T19:22:38.046895+00:00",
+          "working_start": 0.8071318189995509,
+          "event": "span_end",
+          "id": "YnWEAnkUXcGynDCBr52USw"
+        },
+        {
+          "uuid": "6rQ79NVsDWd2uN7xtAkc9o",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:38.049988+00:00",
+          "working_start": 0.8102254989994435,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              5
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > server.py <<'EOF'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can't be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '/'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00023774600003889645
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                5
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:38.053818+00:00",
+          "working_time": 0.00023774600003889645
+        },
+        {
+          "uuid": "HnUCd2UoNxCoRJiCnn5xqX",
+          "span_id": "dotedadwSnqm244ik2A9D2",
+          "timestamp": "2026-12-22T19:22:38.056064+00:00",
+          "working_start": 0.8162668869995287,
+          "event": "span_begin",
+          "id": "dotedadwSnqm244ik2A9D2",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "RSCpy52L42qZSFsiHaDK3f",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:38.054447+00:00",
+          "working_start": 0.8146490649996849,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+          "execution_id": "V3Jg2uQhoJjJkKXAyd4Wch",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://e2e385555a0ab8fb55b31cb9c910a939"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "ok\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:38.313607+00:00",
+          "working_time": 0.25901006999993115,
+          "origin": "agent",
+          "message_id": "dwf3kbM7uSkPva5PMbv7jD",
+          "call_message_id": "Rbxw6Z7ZnqL3ciS6wfUSFd"
+        },
+        {
+          "uuid": "QufyyhKGgqbudSd95M9ezR",
+          "span_id": "dotedadwSnqm244ik2A9D2",
+          "timestamp": "2026-12-22T19:22:38.056738+00:00",
+          "working_start": 1.071606373999657,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > server.py <<'\"'\"'EOF'\"'\"'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can'\"'\"'t be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '\"'\"'/'\"'\"'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "ok\n",
+          "completed": "2026-12-22T19:22:38.311531+00:00"
+        },
+        {
+          "uuid": "5rrkoHFCnckKQpgDsL4Dpv",
+          "span_id": "dotedadwSnqm244ik2A9D2",
+          "timestamp": "2026-12-22T19:22:38.312229+00:00",
+          "working_start": 1.0722603289996187,
+          "event": "span_end",
+          "id": "dotedadwSnqm244ik2A9D2"
+        },
+        {
+          "uuid": "jKUQs5Aci6cJmZy2EPiKBE",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:38.315098+00:00",
+          "working_start": 1.075128164999569,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              7
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00018191000026490656
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                7
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:38.319133+00:00",
+          "working_time": 0.00018191000026490656
+        },
+        {
+          "uuid": "aRQnXkgXktGXnoTBoCFn6Q",
+          "span_id": "KzA7wpAW5AKtPHLRQsaCqS",
+          "timestamp": "2026-12-22T19:22:38.321677+00:00",
+          "working_start": 1.0816699309993965,
+          "event": "span_begin",
+          "id": "KzA7wpAW5AKtPHLRQsaCqS",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "WYp5HqG5KgiviGWUoMWfyA",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:38.319985+00:00",
+          "working_start": 1.0799845479996293,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+          "execution_id": "VTsd45HoK6kJi8pRQi9DD5",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://fdffc8c1de5e488e84908157c47bdc81"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "listening on http://127.0.0.1:8000\nrunning\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:39.568585+00:00",
+          "working_time": 1.2484302870002466,
+          "origin": "agent",
+          "message_id": "2qeXsq8Qw64jepdpEimDAw",
+          "call_message_id": "bBu7Y3KPmD9hLPmVX3rcNj"
+        },
+        {
+          "uuid": "MktDr6HwVZFrGrBzor52bg",
+          "span_id": "KzA7wpAW5AKtPHLRQsaCqS",
+          "timestamp": "2026-12-22T19:22:38.322537+00:00",
+          "working_start": 2.326601322999977,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "listening on http://127.0.0.1:8000\nrunning\n",
+          "completed": "2026-12-22T19:22:39.566761+00:00"
+        },
+        {
+          "uuid": "UqFhx7yeRR3kjyMq7NQVxU",
+          "span_id": "KzA7wpAW5AKtPHLRQsaCqS",
+          "timestamp": "2026-12-22T19:22:39.567515+00:00",
+          "working_start": 2.3273240979997354,
+          "event": "span_end",
+          "id": "KzA7wpAW5AKtPHLRQsaCqS"
+        },
+        {
+          "uuid": "3VK4PEaLPibjSRDtuHYpFB",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:39.569818+00:00",
+          "working_start": 2.3296203249997234,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              9
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "EGjHGJPZUHvCFzLr77GwRh",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\\n[%{http_code} %{content_type}]\\n' \"$@\"; }\nc -X PUT $B/kv/a -H 'Content-Type: text/plain' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H 'Content-Type: application/json' -d '{\"v\":2}'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H 'Transfer-Encoding: chunked' -d x"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00023814799988031154
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                9
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:22:39.573783+00:00",
+          "working_time": 0.00023814799988031154
+        },
+        {
+          "uuid": "Jpgh7Top7EEEDwa5YKqNMP",
+          "span_id": "RVtas9CqDahRfayL7x7jdY",
+          "timestamp": "2026-12-22T19:22:39.575521+00:00",
+          "working_start": 2.335260375999951,
+          "event": "span_begin",
+          "id": "RVtas9CqDahRfayL7x7jdY",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "T6zuKXMcwyjHmExuPHw4fh",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:39.574525+00:00",
+          "working_start": 2.3342646490000334,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+          "execution_id": "mdG5XAekDU6tWdQf5tVwqd",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://dcc5f3e99863ea801681e33c397e8f43"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: text/plain -d hello\n{\"key\": \"a\", \"size\": 5}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a\nhello\n[200 text/plain]\n$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: application/json -d {\"v\":2}\n{\"key\": \"a\", \"size\": 7}\n\n[200 application/json]\n$ curl http://127.0.0.1:8000/kv/a\n{\"v\":2}\n[200 application/json]\n$ curl -I http://127.0.0.1:8000/kv/a\nHTTP/1.1 200 OK\r\nServer: kv/1.0 Python/3.12.3\r\nDate: Tue, 22 Dec 2026 19:22:39 GMT\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n\n[200 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n\n[204 ]\n$ curl http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9 -d enc\n{\"key\": \"a/b \\u00e9\", \"size\": 3}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9\nenc\n[200 application/x-www-form-urlencoded]\n== errors\n$ curl http://127.0.0.1:8000/\n{\"error\": {\"code\": 404, \"message\": \"no such route; use /kv/<key>\"}}\n\n[404 application/json]\n$ curl http://127.0.0.1:8000/kv/\n{\"error\": {\"code\": 400, \"message\": \"key must not be empty\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/x/y\n{\"error\": {\"code\": 400, \"message\": \"key must not contain '/'; encode it as %2F\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/%ff\n{\"error\": {\"code\": 400, \"message\": \"key is not valid UTF-8\"}}\n\n[400 application/json]\n$ curl -X POST http://127.0.0.1:8000/kv/a -d x\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n\n[405 application/json]\n$ curl -X BREW http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 501, \"message\": \"Unsupported method ('BREW')\"}}\n\n[501 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/nolen\n{\"error\": {\"code\": 411, \"message\": \"Content-Length is required\"}}\n\n[411 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/ch -H Transfer-Encoding: chunked -d x\n{\"error\": {\"code\": 411, \"message\": \"chunked bodies are not supported; send Content-Length\"}}\n\n[411 application/json]\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:39.949955+00:00",
+          "working_time": 0.3752690390006137,
+          "origin": "agent",
+          "message_id": "Yciz7hxZpcmxCJG2WUHY3b",
+          "call_message_id": "EGjHGJPZUHvCFzLr77GwRh"
+        },
+        {
+          "uuid": "H3JbvAfZtNLuE7b772whSe",
+          "span_id": "RVtas9CqDahRfayL7x7jdY",
+          "timestamp": "2026-12-22T19:22:39.576179+00:00",
+          "working_start": 2.708007655000074,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\"'\"'\\n[%{http_code} %{content_type}]\\n'\"'\"' \"$@\"; }\nc -X PUT $B/kv/a -H '\"'\"'Content-Type: text/plain'\"'\"' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H '\"'\"'Content-Type: application/json'\"'\"' -d '\"'\"'{\"v\":2}'\"'\"'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H '\"'\"'Transfer-Encoding: chunked'\"'\"' -d x'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: text/plain -d hello\n{\"key\": \"a\", \"size\": 5}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a\nhello\n[200 text/plain]\n$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: application/json -d {\"v\":2}\n{\"key\": \"a\", \"size\": 7}\n\n[200 application/json]\n$ curl http://127.0.0.1:8000/kv/a\n{\"v\":2}\n[200 application/json]\n$ curl -I http://127.0.0.1:8000/kv/a\nHTTP/1.1 200 OK\nServer: kv/1.0 Python/3.12.3\nDate: Tue, 22 Dec 2026 19:22:39 GMT\nContent-Type: application/json\nContent-Length: 7\n\nOutput truncated (54 additional lines)",
+          "completed": "2026-12-22T19:22:39.948419+00:00"
+        },
+        {
+          "uuid": "KEX8ajDenjuRr5wJ2NKGfv",
+          "span_id": "RVtas9CqDahRfayL7x7jdY",
+          "timestamp": "2026-12-22T19:22:39.949036+00:00",
+          "working_start": 2.7085924790003446,
+          "event": "span_end",
+          "id": "RVtas9CqDahRfayL7x7jdY"
+        },
+        {
+          "uuid": "NBueGCkyAfsegaM7xBrQVd",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:39.950813+00:00",
+          "working_start": 2.7103688420002072,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              11
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "ACkXsdLYcPYTwqwdZLrsUk",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '[%{http_code}]\\n' $B/kv/big\ncurl -sS -X PUT -H 'Content-Length: abc' -w '[%{http_code}]\\n' $B/kv/bad\ncurl -sS -X PUT -H 'Content-Length: 0' -w '[%{http_code}]\\n' $B/kv/empty; curl -sS -w '[%{http_code} %{size_download}]\\n' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w 'connects=%{num_connects}\\n'\necho \"-- garbage request\"; printf 'GARBAGE\\r\\n\\r\\n' | timeout 3 python3 -c '\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\\n' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00024926100013544783
+          },
+          "completed": "2026-12-22T19:22:39.954579+00:00",
+          "working_time": 0.00024926100013544783
+        },
+        {
+          "uuid": "PogiYn68gGFTVgmQ2Ced6R",
+          "span_id": "RMqtL6RocFGxSn9bLsKmHV",
+          "timestamp": "2026-12-22T19:22:39.955941+00:00",
+          "working_start": 2.7154606000003696,
+          "event": "span_begin",
+          "id": "RMqtL6RocFGxSn9bLsKmHV",
+          "parent_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "BxKenQpqX8E3xFLgWXA9cm",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:39.955113+00:00",
+          "working_start": 2.7146332770003028,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+          "execution_id": "LcVAjRFsNhK9t8EHnHfuQn",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://3e62c833c637461af1518d9a939fec6e"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server\n\n{\"key\": \"bin\", \"size\": 1000000}\nbinary roundtrip ok\n{\"error\": {\"code\": 413, \"message\": \"body exceeds 1048576 bytes\"}}\n[413]\n{\"error\": {\"code\": 400, \"message\": \"invalid Content-Length\"}}\n[400]\n{\"key\": \"empty\", \"size\": 0}\n[201]\n[200 0]\n-- keep-alive over an error with body\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n{\"error\": {\"code\": 404, \"message\": \"key not found: zzz\"}}\nconnects=0\n-- garbage request\nb'{\"error\": {\"code\": 400, \"message\": \"Bad request syntax (\\'GARBAGE\\')\"}}\\n'\n-- 40 parallel PUTs\n     40 201\nno tracebacks\nstopped\ncurl exit 7\nREADME.md\nserver.py\n",
+          "events": [],
+          "completed": "2026-12-22T19:22:41.146468+00:00",
+          "working_time": 1.190635167000437,
+          "origin": "agent",
+          "message_id": "UooVWLxGffX4vxEDjMKbAg",
+          "call_message_id": "ACkXsdLYcPYTwqwdZLrsUk"
+        },
+        {
+          "uuid": "JV5LWn88Q4rqPUkiqXLdqu",
+          "span_id": "RMqtL6RocFGxSn9bLsKmHV",
+          "timestamp": "2026-12-22T19:22:39.956541+00:00",
+          "working_start": 3.8992445420003605,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '\"'\"'[%{http_code}]\\n'\"'\"' $B/kv/big\ncurl -sS -X PUT -H '\"'\"'Content-Length: abc'\"'\"' -w '\"'\"'[%{http_code}]\\n'\"'\"' $B/kv/bad\ncurl -sS -X PUT -H '\"'\"'Content-Length: 0'\"'\"' -w '\"'\"'[%{http_code}]\\n'\"'\"' $B/kv/empty; curl -sS -w '\"'\"'[%{http_code} %{size_download}]\\n'\"'\"' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w '\"'\"'connects=%{num_connects}\\n'\"'\"'\necho \"-- garbage request\"; printf '\"'\"'GARBAGE\\r\\n\\r\\n'\"'\"' | timeout 3 python3 -c '\"'\"'\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\"'\"'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '\"'\"'%{http_code}\\n'\"'\"' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server\n\n\n{\"key\": \"bin\", \"size\": 1000000}\nbinary roundtrip ok\n{\"error\": {\"code\": 413, \"message\": \"body exceeds 1048576 bytes\"}}\n[413]\n{\"error\": {\"code\": 400, \"message\": \"invalid Content-Length\"}}\n[400]\n{\"key\": \"empty\", \"size\": 0}\n[201]\n[200 0]\n-- keep-alive over an error with body\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n{\"error\": {\"code\": 404, \"message\": \"key not found: zzz\"}}\nconnects=0\n-- garbage request\nb'{\"error\": {\"code\": 400, \"message\": \"Bad request syntax (\\'GARBAGE\\')\"}}\\n'\n-- 40 parallel PUTs\n     40 201\n\nOutput truncated (5 additional lines)",
+          "completed": "2026-12-22T19:22:41.140433+00:00"
+        },
+        {
+          "uuid": "SATRVMdrATf5jGTqzQWhfG",
+          "span_id": "RMqtL6RocFGxSn9bLsKmHV",
+          "timestamp": "2026-12-22T19:22:41.141125+00:00",
+          "working_start": 3.8999033780005448,
+          "event": "span_end",
+          "id": "RMqtL6RocFGxSn9bLsKmHV"
+        },
+        {
+          "uuid": "78zrJJnALmAzWSBNPKdKjU",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:41.148016+00:00",
+          "working_start": 3.9067946850004773,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              13
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "erkFEeiyskgE8SKoCKUbYL",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "done",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0003074750002269866
+          },
+          "completed": "2026-12-22T19:22:41.152073+00:00",
+          "working_time": 0.0003074750002269866
+        },
+        {
+          "uuid": "UsCxMU72qWK5a2oTdyWXYr",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:41.153062+00:00",
+          "working_start": 3.911802744000852,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "56PT9gs3zvnJ66zJFf3E4J",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/2",
+              "value": {
+                "id": "DsDCzEiGCfnN6VK9MdKKdN",
+                "content": "attachment://3f91819df3745aa112aa724d8c4159d9",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/3",
+              "value": {
+                "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat README.md; python3 --version"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/4",
+              "value": {
+                "id": "CxktCuNcnnLPn6jDQvQQ4n",
+                "content": "Key-value service goes here.\nPython 3.12.3\n",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/5",
+              "value": {
+                "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://e2e385555a0ab8fb55b31cb9c910a939"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/6",
+              "value": {
+                "id": "dwf3kbM7uSkPva5PMbv7jD",
+                "content": "ok\n",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/7",
+              "value": {
+                "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://fdffc8c1de5e488e84908157c47bdc81"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/8",
+              "value": {
+                "id": "2qeXsq8Qw64jepdpEimDAw",
+                "content": "listening on http://127.0.0.1:8000\nrunning\n",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/9",
+              "value": {
+                "id": "EGjHGJPZUHvCFzLr77GwRh",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://dcc5f3e99863ea801681e33c397e8f43"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/10",
+              "value": {
+                "id": "Yciz7hxZpcmxCJG2WUHY3b",
+                "content": "attachment://cb59d4b8275711e1639be9925d782328",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/11",
+              "value": {
+                "id": "ACkXsdLYcPYTwqwdZLrsUk",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://3e62c833c637461af1518d9a939fec6e"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/12",
+              "value": {
+                "id": "UooVWLxGffX4vxEDjMKbAg",
+                "content": "attachment://b55c0368092143ae7f6324bd6ffac0a6",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/13",
+              "value": {
+                "id": "erkFEeiyskgE8SKoCKUbYL",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "total_tokens": 2
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.0003074750002269866
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "erkFEeiyskgE8SKoCKUbYL",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "done",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "76kkGJM73qkUqQ5rd4Jcpu",
+          "span_id": "UUUVm4RBpUmWA3DYoUEkDB",
+          "timestamp": "2026-12-22T19:22:41.155099+00:00",
+          "working_start": 3.913839605000703,
+          "event": "span_end",
+          "id": "UUUVm4RBpUmWA3DYoUEkDB"
+        },
+        {
+          "uuid": "7Wu2peiJRrtgxPbJwibAMX",
+          "span_id": "a3obL974pY9iHoxq45DFLG",
+          "timestamp": "2026-12-22T19:22:41.155392+00:00",
+          "working_start": 3.914131797000664,
+          "event": "span_end",
+          "id": "a3obL974pY9iHoxq45DFLG"
+        },
+        {
+          "uuid": "Nroqz997x8Hc898roGLE4F",
+          "span_id": "66gxJdyFP3kYnt7XBBKwCC",
+          "timestamp": "2026-12-22T19:22:41.155992+00:00",
+          "working_start": 3.914731259000746,
+          "event": "span_begin",
+          "id": "66gxJdyFP3kYnt7XBBKwCC",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "gJTppXuJKae5uCcetqNUTS",
+          "span_id": "66gxJdyFP3kYnt7XBBKwCC",
+          "timestamp": "2026-12-22T19:22:41.156265+00:00",
+          "working_start": 3.915003014000831,
+          "event": "span_end",
+          "id": "66gxJdyFP3kYnt7XBBKwCC"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 7,
+          "output_tokens": 7,
+          "total_tokens": 14
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-22T19:22:37.238494+00:00",
+      "completed_at": "2026-12-22T19:22:41.536085+00:00",
+      "total_time": 4.298,
+      "working_time": 4.295,
+      "uuid": "BjjFNofVJPLBjxaBsDf5hP",
+      "error_retries": [],
+      "attachments": {
+        "924f9e1a955b888cf7fb1a49534c14e4": "Write server.py, a small HTTP key-value service using only the Python standard library (PUT/GET/DELETE /kv/<key>, JSON errors, 404 for missing keys). Start it in the background, exercise every route with curl, include an error case, then stop it cleanly.",
+        "3f91819df3745aa112aa724d8c4159d9": "fatal: not a git repository (or any of the parent directories): .git\n\n/workspace\ntotal 12\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 .\ndrwxr-xr-x 1 root root 4096 Dec 22 19:22 ..\n-rw-rw-rw- 1 root root   29 Dec 22 19:22 README.md\n./README.md\n",
+        "e2e385555a0ab8fb55b31cb9c910a939": "cat > server.py <<'EOF'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can't be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '/'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok",
+        "fdffc8c1de5e488e84908157c47bdc81": "nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running",
+        "dcc5f3e99863ea801681e33c397e8f43": "B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\\n[%{http_code} %{content_type}]\\n' \"$@\"; }\nc -X PUT $B/kv/a -H 'Content-Type: text/plain' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H 'Content-Type: application/json' -d '{\"v\":2}'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H 'Transfer-Encoding: chunked' -d x",
+        "cb59d4b8275711e1639be9925d782328": "$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: text/plain -d hello\n{\"key\": \"a\", \"size\": 5}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a\nhello\n[200 text/plain]\n$ curl -X PUT http://127.0.0.1:8000/kv/a -H Content-Type: application/json -d {\"v\":2}\n{\"key\": \"a\", \"size\": 7}\n\n[200 application/json]\n$ curl http://127.0.0.1:8000/kv/a\n{\"v\":2}\n[200 application/json]\n$ curl -I http://127.0.0.1:8000/kv/a\nHTTP/1.1 200 OK\r\nServer: kv/1.0 Python/3.12.3\r\nDate: Tue, 22 Dec 2026 19:22:39 GMT\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n\n[200 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n\n[204 ]\n$ curl http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X DELETE http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 404, \"message\": \"key not found: a\"}}\n\n[404 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9 -d enc\n{\"key\": \"a/b \\u00e9\", \"size\": 3}\n\n[201 application/json]\n$ curl http://127.0.0.1:8000/kv/a%2Fb%20%C3%A9\nenc\n[200 application/x-www-form-urlencoded]\n== errors\n$ curl http://127.0.0.1:8000/\n{\"error\": {\"code\": 404, \"message\": \"no such route; use /kv/<key>\"}}\n\n[404 application/json]\n$ curl http://127.0.0.1:8000/kv/\n{\"error\": {\"code\": 400, \"message\": \"key must not be empty\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/x/y\n{\"error\": {\"code\": 400, \"message\": \"key must not contain '/'; encode it as %2F\"}}\n\n[400 application/json]\n$ curl http://127.0.0.1:8000/kv/%ff\n{\"error\": {\"code\": 400, \"message\": \"key is not valid UTF-8\"}}\n\n[400 application/json]\n$ curl -X POST http://127.0.0.1:8000/kv/a -d x\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n\n[405 application/json]\n$ curl -X BREW http://127.0.0.1:8000/kv/a\n{\"error\": {\"code\": 501, \"message\": \"Unsupported method ('BREW')\"}}\n\n[501 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/nolen\n{\"error\": {\"code\": 411, \"message\": \"Content-Length is required\"}}\n\n[411 application/json]\n$ curl -X PUT http://127.0.0.1:8000/kv/ch -H Transfer-Encoding: chunked -d x\n{\"error\": {\"code\": 411, \"message\": \"chunked bodies are not supported; send Content-Length\"}}\n\n[411 application/json]\n",
+        "3e62c833c637461af1518d9a939fec6e": "B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '[%{http_code}]\\n' $B/kv/big\ncurl -sS -X PUT -H 'Content-Length: abc' -w '[%{http_code}]\\n' $B/kv/bad\ncurl -sS -X PUT -H 'Content-Length: 0' -w '[%{http_code}]\\n' $B/kv/empty; curl -sS -w '[%{http_code} %{size_download}]\\n' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w 'connects=%{num_connects}\\n'\necho \"-- garbage request\"; printf 'GARBAGE\\r\\n\\r\\n' | timeout 3 python3 -c '\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\\n' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A",
+        "b55c0368092143ae7f6324bd6ffac0a6": "curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server\n\n{\"key\": \"bin\", \"size\": 1000000}\nbinary roundtrip ok\n{\"error\": {\"code\": 413, \"message\": \"body exceeds 1048576 bytes\"}}\n[413]\n{\"error\": {\"code\": 400, \"message\": \"invalid Content-Length\"}}\n[400]\n{\"key\": \"empty\", \"size\": 0}\n[201]\n[200 0]\n-- keep-alive over an error with body\n{\"error\": {\"code\": 405, \"message\": \"method not allowed: POST\"}}\n{\"error\": {\"code\": 404, \"message\": \"key not found: zzz\"}}\nconnects=0\n-- garbage request\nb'{\"error\": {\"code\": 400, \"message\": \"Bad request syntax (\\'GARBAGE\\')\"}}\\n'\n-- 40 parallel PUTs\n     40 201\nno tracebacks\nstopped\ncurl exit 7\nREADME.md\nserver.py\n"
+      },
+      "events_data": {
+        "messages": [
+          {
+            "id": "eQNmLDQsP4Ng3vn8t6pVC7",
+            "content": "attachment://924f9e1a955b888cf7fb1a49534c14e4",
+            "source": "input",
+            "role": "user"
+          },
+          {
+            "id": "56PT9gs3zvnJ66zJFf3E4J",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                "function": "bash",
+                "arguments": {
+                  "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "DsDCzEiGCfnN6VK9MdKKdN",
+            "content": "attachment://3f91819df3745aa112aa724d8c4159d9",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+            "function": "bash"
+          },
+          {
+            "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat README.md; python3 --version"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "CxktCuNcnnLPn6jDQvQQ4n",
+            "content": "Key-value service goes here.\nPython 3.12.3\n",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+            "function": "bash"
+          },
+          {
+            "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > server.py <<'EOF'\n#!/usr/bin/env python3\n\"\"\"Small in-memory HTTP key-value service (standard library only).\n\nPUT    /kv/<key>  store the request body (201 created, 200 replaced)\nGET    /kv/<key>  return the stored bytes with their content type\nDELETE /kv/<key>  remove the key (204)\n\nErrors are JSON: {\"error\": {\"code\": <status>, \"message\": \"...\"}}\n\"\"\"\nimport argparse\nimport json\nimport signal\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import unquote, urlsplit\n\nPREFIX = \"/kv/\"\nMAX_BODY = 1024 * 1024\nDEFAULT_TYPE = \"application/octet-stream\"\n\n\nclass HTTPError(Exception):\n    def __init__(self, status, message, headers=None, close=False):\n        super().__init__(message)\n        self.status = status\n        self.message = message\n        self.headers = headers or {}\n        self.close = close  # request body left unread: connection can't be reused\n\n\nclass Store:\n    def __init__(self):\n        self._data = {}\n        self._lock = threading.Lock()\n\n    def put(self, key, value, ctype):\n        \"\"\"Store a value; return True if the key is new.\"\"\"\n        with self._lock:\n            created = key not in self._data\n            self._data[key] = (value, ctype)\n            return created\n\n    def get(self, key):\n        with self._lock:\n            return self._data.get(key)\n\n    def delete(self, key):\n        with self._lock:\n            return self._data.pop(key, None) is not None\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n    server_version = \"kv/1.0\"\n    timeout = 30\n\n    def do_GET(self):\n        self._run(self._get)\n\n    def do_HEAD(self):\n        self._run(self._get)\n\n    def do_PUT(self):\n        self._run(self._put)\n\n    def do_DELETE(self):\n        self._run(self._delete)\n\n    def _not_allowed(self):\n        self._run(self._reject_method)\n\n    do_POST = do_PATCH = do_OPTIONS = _not_allowed\n\n    def _run(self, action):\n        try:\n            body = self._read_body()\n            action(self._key(), body)\n        except HTTPError as exc:\n            if exc.close:\n                self.close_connection = True\n            self._send_error_json(exc.status, exc.message, exc.headers)\n\n    def _get(self, key, _body):\n        item = self.server.store.get(key)\n        if item is None:\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(200, item[0], item[1])\n\n    def _put(self, key, body):\n        if body is None:\n            raise HTTPError(411, \"Content-Length is required\")\n        ctype = self.headers.get(\"Content-Type\", DEFAULT_TYPE)\n        created = self.server.store.put(key, body, ctype)\n        self._send_json(201 if created else 200, {\"key\": key, \"size\": len(body)})\n\n    def _delete(self, key, _body):\n        if not self.server.store.delete(key):\n            raise HTTPError(404, f\"key not found: {key}\")\n        self._send(204)\n\n    def _reject_method(self, _key, _body):\n        raise HTTPError(405, f\"method not allowed: {self.command}\",\n                        {\"Allow\": \"GET, HEAD, PUT, DELETE\"})\n\n    def _key(self):\n        path = urlsplit(self.path).path\n        if not path.startswith(PREFIX):\n            raise HTTPError(404, \"no such route; use /kv/<key>\")\n        raw = path[len(PREFIX):]\n        if not raw:\n            raise HTTPError(400, \"key must not be empty\")\n        if \"/\" in raw:\n            raise HTTPError(400, \"key must not contain '/'; encode it as %2F\")\n        try:\n            return unquote(raw, errors=\"strict\")\n        except UnicodeDecodeError:\n            raise HTTPError(400, \"key is not valid UTF-8\") from None\n\n    def _read_body(self):\n        \"\"\"Return the body, or None if the client did not declare one.\"\"\"\n        if self.headers.get(\"Transfer-Encoding\"):\n            raise HTTPError(411, \"chunked bodies are not supported; send Content-Length\",\n                            close=True)\n        length = self.headers.get(\"Content-Length\")\n        if length is None:\n            return None\n        if not (length.isascii() and length.isdigit()):\n            raise HTTPError(400, \"invalid Content-Length\", close=True)\n        if int(length) > MAX_BODY:\n            raise HTTPError(413, f\"body exceeds {MAX_BODY} bytes\", close=True)\n        body = self.rfile.read(int(length))\n        if len(body) != int(length):\n            raise HTTPError(400, \"body shorter than Content-Length\", close=True)\n        return body\n\n    def _send(self, status, body=b\"\", ctype=None, headers=None):\n        self.send_response(status)\n        for name, value in (headers or {}).items():\n            self.send_header(name, value)\n        if ctype:\n            self.send_header(\"Content-Type\", ctype)\n        if status != 204:\n            self.send_header(\"Content-Length\", str(len(body)))\n        if self.close_connection:\n            self.send_header(\"Connection\", \"close\")\n        self.end_headers()\n        if self.command != \"HEAD\" and status != 204:\n            self.wfile.write(body)\n\n    def _send_json(self, status, obj, headers=None):\n        self._send(status, json.dumps(obj).encode() + b\"\\n\", \"application/json\", headers)\n\n    def _send_error_json(self, status, message, headers=None):\n        self._send_json(status, {\"error\": {\"code\": int(status), \"message\": message}}, headers)\n\n    def send_error(self, code, message=None, explain=None):\n        \"\"\"Errors raised by the base class (bad request line, etc.) are JSON too.\"\"\"\n        self.close_connection = True\n        self._send_error_json(code, message or self.responses.get(code, (\"error\",))[0])\n\n\nclass Server(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self, address):\n        super().__init__(address, Handler)\n        self.store = Store()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=\"In-memory HTTP key-value service\")\n    parser.add_argument(\"--host\", default=\"127.0.0.1\")\n    parser.add_argument(\"--port\", type=int, default=8000)\n    args = parser.parse_args()\n\n    server = Server((args.host, args.port))\n\n    def stop(_signum, _frame):\n        # shutdown() blocks until serve_forever() returns, so call it off-thread.\n        threading.Thread(target=server.shutdown).start()\n\n    signal.signal(signal.SIGTERM, stop)\n    signal.signal(signal.SIGINT, stop)\n    print(f\"listening on http://{args.host}:{server.server_address[1]}\", flush=True)\n    server.serve_forever()\n    server.server_close()\n    print(\"stopped\", flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\nEOF\npython3 -m py_compile server.py && rm -rf __pycache__ && echo ok"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "dwf3kbM7uSkPva5PMbv7jD",
+            "content": "ok\n",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+            "function": "bash"
+          },
+          {
+            "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                "function": "bash",
+                "arguments": {
+                  "command": "nohup python3 server.py --port 8000 > /tmp/server.log 2>&1 < /dev/null &\necho $! > /tmp/server.pid\nsleep 1; cat /tmp/server.log; kill -0 $(cat /tmp/server.pid) && echo running"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2qeXsq8Qw64jepdpEimDAw",
+            "content": "listening on http://127.0.0.1:8000\nrunning\n",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+            "function": "bash"
+          },
+          {
+            "id": "EGjHGJPZUHvCFzLr77GwRh",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+                "function": "bash",
+                "arguments": {
+                  "command": "B=http://127.0.0.1:8000\nc(){ echo \"\\$ curl $*\"; curl -sS -m 10 -w '\\n[%{http_code} %{content_type}]\\n' \"$@\"; }\nc -X PUT $B/kv/a -H 'Content-Type: text/plain' -d hello\nc $B/kv/a\nc -X PUT $B/kv/a -H 'Content-Type: application/json' -d '{\"v\":2}'\nc $B/kv/a\nc -I $B/kv/a\nc -X DELETE $B/kv/a\nc $B/kv/a\nc -X DELETE $B/kv/a\nc -X PUT $B/kv/a%2Fb%20%C3%A9 -d enc\nc $B/kv/a%2Fb%20%C3%A9\necho \"== errors\"\nc $B/\nc $B/kv/\nc $B/kv/x/y\nc $B/kv/%ff\nc -X POST $B/kv/a -d x\nc -X BREW $B/kv/a\nc -X PUT $B/kv/nolen\nc -X PUT $B/kv/ch -H 'Transfer-Encoding: chunked' -d x"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "Yciz7hxZpcmxCJG2WUHY3b",
+            "content": "attachment://cb59d4b8275711e1639be9925d782328",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_65165cff-3237-493d-bcf9-c7156674c92b",
+            "function": "bash"
+          },
+          {
+            "id": "ACkXsdLYcPYTwqwdZLrsUk",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+                "function": "bash",
+                "arguments": {
+                  "command": "B=http://127.0.0.1:8000\nhead -c 1000000 /dev/urandom > /tmp/ok.bin; head -c 1048577 /dev/zero > /tmp/big.bin\ncurl -sS -T /tmp/ok.bin $B/kv/bin; curl -sS $B/kv/bin | cmp - /tmp/ok.bin && echo \"binary roundtrip ok\"\ncurl -sS -T /tmp/big.bin -w '[%{http_code}]\\n' $B/kv/big\ncurl -sS -X PUT -H 'Content-Length: abc' -w '[%{http_code}]\\n' $B/kv/bad\ncurl -sS -X PUT -H 'Content-Length: 0' -w '[%{http_code}]\\n' $B/kv/empty; curl -sS -w '[%{http_code} %{size_download}]\\n' $B/kv/empty\necho \"-- keep-alive over an error with body\"; curl -sS -X POST -d abc $B/kv/a --next -sS $B/kv/zzz -w 'connects=%{num_connects}\\n'\necho \"-- garbage request\"; printf 'GARBAGE\\r\\n\\r\\n' | timeout 3 python3 -c '\nimport socket,sys\ns=socket.create_connection((\"127.0.0.1\",8000));s.sendall(sys.stdin.buffer.read());s.settimeout(2)\nprint(s.recv(4096))'\necho \"-- 40 parallel PUTs\"; seq 40 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\\n' -X PUT -d v{} $B/kv/p{} | sort | uniq -c\ngrep -n Traceback /tmp/server.log || echo \"no tracebacks\"\nP=$(cat /tmp/server.pid); kill -TERM $P\nfor i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep .1; done\nkill -0 $P 2>/dev/null && ps -o pid,stat,cmd -p $P; tail -1 /tmp/server.log\ncurl -sS -m 2 $B/kv/a; echo \"curl exit $?\"; rm -f /tmp/ok.bin /tmp/big.bin; ls -A"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "UooVWLxGffX4vxEDjMKbAg",
+            "content": "attachment://b55c0368092143ae7f6324bd6ffac0a6",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_cb969863-6b5c-4a53-ae12-5df7bb78248b",
+            "function": "bash"
+          }
+        ],
+        "calls": [
+          {
+            "id": "eQNmLDQsP4Ng3vn8t6pVC7",
+            "content": "attachment://924f9e1a955b888cf7fb1a49534c14e4",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          },
+          {
+            "id": "56PT9gs3zvnJ66zJFf3E4J",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+                "function": "bash",
+                "arguments": {
+                  "command": "pwd; ls -la; git log --oneline | head; find . -path ./.git -prune -o -type f -print | head -50"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "DsDCzEiGCfnN6VK9MdKKdN",
+            "content": "attachment://3f91819df3745aa112aa724d8c4159d9",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_b51c5bdf-6a98-41f9-bcd2-3d46c13168db",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "Pw7YtnMmuHXYar6SRi3HSQ",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat README.md; python3 --version"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "CxktCuNcnnLPn6jDQvQQ4n",
+            "content": "Key-value service goes here.\nPython 3.12.3\n",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_09e0fb2a-76d7-45ce-8c27-c69fe7958d15",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "Rbxw6Z7ZnqL3ciS6wfUSFd",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://e2e385555a0ab8fb55b31cb9c910a939"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "dwf3kbM7uSkPva5PMbv7jD",
+            "content": "ok\n",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_13845839-0d27-45d8-b92d-2b1303d9521d",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "bBu7Y3KPmD9hLPmVX3rcNj",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://fdffc8c1de5e488e84908157c47bdc81"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2qeXsq8Qw64jepdpEimDAw",
+            "content": "listening on http://127.0.0.1:8000\nrunning\n",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_6525e244-8b67-4a4a-b217-adebeb6880a1",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          }
+        ]
+      },
+      "turn_count": 7
+    }
+  ]
+}

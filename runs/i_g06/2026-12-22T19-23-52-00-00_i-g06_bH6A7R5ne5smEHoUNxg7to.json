@@ -1,0 +1,3149 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "Pv62C2jgoJtynWzVMimScx",
+    "run_id": "SYNXXPi6dpFYabUvnJy5xE",
+    "created": "2026-12-22T19:23:52+00:00",
+    "task": "i_g06",
+    "task_id": "bH6A7R5ne5smEHoUNxg7to",
+    "task_version": 0,
+    "task_display_name": "i_g06",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 1,
+      "sample_ids": [
+        "g06"
+      ],
+      "shuffled": false
+    },
+    "sandbox": {
+      "type": "docker",
+      "config": "inspect_check/compose.yaml"
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "h7LYU4MLtqAQGYBcztxBVo",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls -la"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "ebUrFzFbJyKihzjBniCw2w",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "3ziwFJBb5nA34xyXzNHLhP",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "python3 - <<'E'\nimport csv,re,collections\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nprint(len(o),len(c),'dup ids',len(o)-len({x['id'] for x in o}),len(c)-len({x['id'] for x in c}))\nprint('dup names',len(c)-len({x['name'] for x in c}))\nprint('dates',min(x['date'] for x in o),max(x['date'] for x in o),[x['date'] for x in o if not re.fullmatch(r'\\d{4}-\\d\\d-\\d\\d',x['date'])][:5])\nprint('bad amounts',[x['amount'] for x in o if not re.fullmatch(r'\\d+(\\.\\d+)?',x['amount'])][:10])\nids={x['id'] for x in c}\nprint('orphans',sum(x['customer_id'] not in ids for x in o),'never ordered',sorted(ids-{x['customer_id'] for x in o},key=int))\nE"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "8NVTWbcjSSdbTAkMVwDuBH",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > load.sh <<'E'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'SQL'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = 'real')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Dz3T82EYR97mFfZGcAfgMe",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat > queries.sql <<'E'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '1. Monthly revenue'\nSELECT strftime('%Y-%m', date) AS month,\n       COUNT(*)                AS orders,\n       printf('%.2f', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print ''\n.print '2. Top 10 customers by revenue'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('%.2f', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print ''\n.print '3. Customers with no orders in the last 90 days of the data'\n.print '   (the 90 days ending on the latest order date, inclusive)'\nSELECT date(MAX(date), '-89 days') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print ''\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), 'never') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '-89 days') FROM orders)\n)\nORDER BY c.id;\nE"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Fk48m6fEJ3YFgMUKjt5iyw",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "./load.sh; echo rc=$?"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Bsn6xvTb7R6oh7jEQsjfp6",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat results.txt"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "j44mW4WkpaSkRnaw2jxmvQ",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "python3 - <<'E'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['date'][:7]]+=D(x['amount']);t[int(x['customer_id'])]+=D(x['amount'])\n    k=int(x['customer_id']);last[k]=max(last.get(k,''),x['date'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['date']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['id']) for x in c if last.get(int(x['id']),'')<s])\nE"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "KTSYsNFifD9EY8KUJ3tkL7",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls; tail -5 load.sh"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              },
+              "stop_reason": "tool_calls"
+            }
+          ],
+          "completion": "tool call for tool bash",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Bu8E25vQk79uSgRYM2gKYV",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "done",
+          "usage": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "total_tokens": 2
+          }
+        }
+      ]
+    },
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "revision": {
+      "type": "git",
+      "origin": "",
+      "commit": "17763ea",
+      "dirty": true
+    },
+    "packages": {
+      "inspect_ai": "0.3.298"
+    }
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "use_tools",
+        "params": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "append": false
+        },
+        "params_passed": {
+          "tools": [
+            {
+              "type": "tool",
+              "name": "bash",
+              "params": {
+                "timeout": 300
+              }
+            }
+          ]
+        }
+      },
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {
+          "tool_calls": "loop"
+        }
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 1,
+    "completed_samples": 1,
+    "scores": []
+  },
+  "stats": {
+    "started_at": "2026-12-22T19:23:52+00:00",
+    "completed_at": "2026-12-22T19:23:59+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 10,
+        "output_tokens": 10,
+        "total_tokens": 20
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 1,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "g06",
+      "epoch": 1,
+      "input": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+      "target": "",
+      "files": [
+        "customers.csv",
+        "orders.csv"
+      ],
+      "messages": [
+        {
+          "id": "BQVwtzTFC6QPjQaDkfZiev",
+          "content": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "h7LYU4MLtqAQGYBcztxBVo",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+              "function": "bash",
+              "arguments": {
+                "command": "ls -la"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "L7TkSx8nbgsh9p3BkPGPJY",
+          "content": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:23 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:23 orders.csv\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+          "function": "bash"
+        },
+        {
+          "id": "ebUrFzFbJyKihzjBniCw2w",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+              "function": "bash",
+              "arguments": {
+                "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "2GvhGF73bB7sCaJLmWyyZS",
+          "content": "  121 customers.csv\n 2501 orders.csv\n 2622 total\n==> orders.csv <==\nid,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n4,83,2026-01-17,467.34\n\n==> customers.csv <==\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+          "function": "bash"
+        },
+        {
+          "id": "3ziwFJBb5nA34xyXzNHLhP",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+              "function": "bash",
+              "arguments": {
+                "command": "python3 - <<'E'\nimport csv,re,collections\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nprint(len(o),len(c),'dup ids',len(o)-len({x['id'] for x in o}),len(c)-len({x['id'] for x in c}))\nprint('dup names',len(c)-len({x['name'] for x in c}))\nprint('dates',min(x['date'] for x in o),max(x['date'] for x in o),[x['date'] for x in o if not re.fullmatch(r'\\d{4}-\\d\\d-\\d\\d',x['date'])][:5])\nprint('bad amounts',[x['amount'] for x in o if not re.fullmatch(r'\\d+(\\.\\d+)?',x['amount'])][:10])\nids={x['id'] for x in c}\nprint('orphans',sum(x['customer_id'] not in ids for x in o),'never ordered',sorted(ids-{x['customer_id'] for x in o},key=int))\nE"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "URh7SLTRhM6ictVJ28iTiS",
+          "content": "2500 120 dup ids 0 0\ndup names 0\ndates 2026-01-01 2026-12-28 []\nbad amounts []\norphans 0 never ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+          "function": "bash"
+        },
+        {
+          "id": "8NVTWbcjSSdbTAkMVwDuBH",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > load.sh <<'E'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'SQL'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = 'real')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "jX64FAgcqkEvXkKc225rRR",
+          "content": "",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+          "function": "bash"
+        },
+        {
+          "id": "Dz3T82EYR97mFfZGcAfgMe",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+              "function": "bash",
+              "arguments": {
+                "command": "cat > queries.sql <<'E'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '1. Monthly revenue'\nSELECT strftime('%Y-%m', date) AS month,\n       COUNT(*)                AS orders,\n       printf('%.2f', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print ''\n.print '2. Top 10 customers by revenue'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('%.2f', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print ''\n.print '3. Customers with no orders in the last 90 days of the data'\n.print '   (the 90 days ending on the latest order date, inclusive)'\nSELECT date(MAX(date), '-89 days') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print ''\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), 'never') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '-89 days') FROM orders)\n)\nORDER BY c.id;\nE"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "gVsDsW9daxVSGkbV6bQbMT",
+          "content": "",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+          "function": "bash"
+        },
+        {
+          "id": "Fk48m6fEJ3YFgMUKjt5iyw",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+              "function": "bash",
+              "arguments": {
+                "command": "./load.sh; echo rc=$?"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "QpBXUmHoDGjmt8j26whKTr",
+          "content": "rc=0\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+          "function": "bash"
+        },
+        {
+          "id": "Bsn6xvTb7R6oh7jEQsjfp6",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+              "function": "bash",
+              "arguments": {
+                "command": "cat results.txt"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "FphqkgphGsydPwidWfVoju",
+          "content": "1. Monthly revenue\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n2. Top 10 customers by revenue\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n3. Customers with no orders in the last 90 days of the data\n   (the 90 days ending on the latest order date, inclusive)\nwindow_start  window_end\n------------  ----------\n2026-09-30    2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n8    Customer 8    2026-09-25\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+          "function": "bash"
+        },
+        {
+          "id": "j44mW4WkpaSkRnaw2jxmvQ",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+              "function": "bash",
+              "arguments": {
+                "command": "python3 - <<'E'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['date'][:7]]+=D(x['amount']);t[int(x['customer_id'])]+=D(x['amount'])\n    k=int(x['customer_id']);last[k]=max(last.get(k,''),x['date'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['date']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['id']) for x in c if last.get(int(x['id']),'')<s])\nE"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "GuBsMUNaocMtxTQCSxdRPp",
+          "content": "{'2026-01': '54150.13', '2026-02': '48320.91', '2026-03': '51515.83', '2026-04': '51921.89', '2026-05': '52350.17', '2026-06': '53235.99', '2026-07': '48385.71', '2026-08': '51187.62', '2026-09': '51446.06', '2026-10': '55824.26', '2026-11': '51175.13', '2026-12': '52479.39'}\n[(54, '9215.11'), (52, '8792.50'), (32, '8664.12'), (94, '8507.95'), (18, '8505.94'), (58, '8405.35'), (41, '8386.27'), (90, '8346.02'), (85, '8074.82'), (70, '7779.80'), (42, '7710.83')]\n2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+          "function": "bash"
+        },
+        {
+          "id": "KTSYsNFifD9EY8KUJ3tkL7",
+          "content": "tool call for tool bash",
+          "source": "generate",
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+              "function": "bash",
+              "arguments": {
+                "command": "ls; tail -5 load.sh"
+              },
+              "view": {
+                "title": "bash",
+                "format": "markdown",
+                "content": "```bash\n{{command}}\n```\n"
+              },
+              "type": "function"
+            }
+          ],
+          "model": "mockllm/model"
+        },
+        {
+          "id": "5fgWTgwfUVCJXUsqCgTsu5",
+          "content": "customers.csv\nload.sh\norders.csv\nqueries.sql\nresults.txt\nshop.db\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\n",
+          "role": "tool",
+          "tool_call_id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+          "function": "bash"
+        },
+        {
+          "id": "Bu8E25vQk79uSgRYM2gKYV",
+          "content": "done",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "Bu8E25vQk79uSgRYM2gKYV",
+              "content": "done",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "done",
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 1,
+          "total_tokens": 2
+        },
+        "input_context_tokens": 1,
+        "time": 0.00034940299974550726
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "5gDmAykAy8tmoqbToxVvCL",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:52.997864+00:00",
+          "working_start": 3089.940649328,
+          "event": "span_begin",
+          "id": "2XbzTs6nJzHL86JDgXSavS",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "WNLkMpYYDjFb5SVRtPYNZo",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:52.999016+00:00",
+          "working_start": 3089.941803251,
+          "event": "sample_init",
+          "sample": {
+            "input": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "target": "",
+            "id": "g06",
+            "files": {
+              "customers.csv": "",
+              "orders.csv": ""
+            }
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "BQVwtzTFC6QPjQaDkfZiev",
+                "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "JV6E2GvPxJYchowB8opiGB",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:54.750767+00:00",
+          "working_start": 3092.132500972,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "customers.csv",
+          "input": "binary (1.79 KB)",
+          "completed": "2026-12-22T19:23:55.189667+00:00"
+        },
+        {
+          "uuid": "k6swPkNPwePpQdhoFbinwd",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:55.190427+00:00",
+          "working_start": 3092.499739135,
+          "event": "sandbox",
+          "action": "write_file",
+          "file": "orders.csv",
+          "input": "binary (61.91 KB)",
+          "completed": "2026-12-22T19:23:55.556915+00:00"
+        },
+        {
+          "uuid": "7z4CfXrXb6rb3xpY9tQAxZ",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:55.557567+00:00",
+          "working_start": 3092.718176632,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "/bin/sh -c 'inspect_image_path=${PATH-}\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\nunset CDPATH\nwhile read k v; do case \"$k\" in Uid:|CapEff:) echo \"$k $v\";; esac; done < /proc/self/status; if [ -e /proc/self/setgroups ]; then read s < /proc/self/setgroups; else s=allow; fi; echo \"setgroups: $s\"' sh",
+          "options": {
+            "env": {
+              "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"
+            },
+            "user": "root",
+            "timeout": 60
+          },
+          "result": 0,
+          "output": "Uid: 0\t0\t0\t0\nCapEff: 00000000a80425fb\nsetgroups: allow\n",
+          "completed": "2026-12-22T19:23:55.775356+00:00"
+        },
+        {
+          "uuid": "fZnuDH565yhegPoANtx2RK",
+          "span_id": "2XbzTs6nJzHL86JDgXSavS",
+          "timestamp": "2026-12-22T19:23:55.953637+00:00",
+          "working_start": 3092.896422083,
+          "event": "span_end",
+          "id": "2XbzTs6nJzHL86JDgXSavS"
+        },
+        {
+          "uuid": "g3F52u3gcp4AoodAzNCKqp",
+          "span_id": "Xwz7wWGWEnzpupwqb5axJM",
+          "timestamp": "2026-12-22T19:23:55.955197+00:00",
+          "working_start": 0.000998747999801708,
+          "event": "span_begin",
+          "id": "Xwz7wWGWEnzpupwqb5axJM",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "jnxq773GBgrQGhqRUSCxsP",
+          "span_id": "NUF83J6qWQE6NRSCFbvpNE",
+          "timestamp": "2026-12-22T19:23:55.955988+00:00",
+          "working_start": 0.001789918999747897,
+          "event": "span_begin",
+          "id": "NUF83J6qWQE6NRSCFbvpNE",
+          "parent_id": "Xwz7wWGWEnzpupwqb5axJM",
+          "type": "solver",
+          "name": "use_tools"
+        },
+        {
+          "uuid": "VgrSDeBv99sJi4DybAtW6k",
+          "span_id": "NUF83J6qWQE6NRSCFbvpNE",
+          "timestamp": "2026-12-22T19:23:55.959622+00:00",
+          "working_start": 0.005423137999969185,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/tools/0",
+              "value": {
+                "name": "bash",
+                "description": "Use this function to execute bash commands.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string",
+                      "description": "The bash command to execute."
+                    }
+                  },
+                  "required": [
+                    "command"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/tool_choice",
+              "value": "auto"
+            }
+          ]
+        },
+        {
+          "uuid": "KweDaCCmSVMi7PvZ9BQsTD",
+          "span_id": "NUF83J6qWQE6NRSCFbvpNE",
+          "timestamp": "2026-12-22T19:23:55.960029+00:00",
+          "working_start": 0.005829225000070437,
+          "event": "span_end",
+          "id": "NUF83J6qWQE6NRSCFbvpNE"
+        },
+        {
+          "uuid": "Puj5tcsxg6htgQrfGxsQFz",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:55.960299+00:00",
+          "working_start": 0.006099267000081454,
+          "event": "span_begin",
+          "id": "7pFE2BuixiMKG6AMJGYzYa",
+          "parent_id": "Xwz7wWGWEnzpupwqb5axJM",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "GTwHMruFnKeKWQ287oioeo",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:55.961085+00:00",
+          "working_start": 0.006886109999868495,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "h7LYU4MLtqAQGYBcztxBVo",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "ls -la"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00020934099984515342
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:56.245846+00:00",
+          "working_time": 0.00020934099984515342
+        },
+        {
+          "uuid": "ZKQ2nx2zQQdEfRTxadyDUf",
+          "span_id": "msuzS8ewXsW785AGubvwbJ",
+          "timestamp": "2026-12-22T19:23:56.285722+00:00",
+          "working_start": 0.33132699199950366,
+          "event": "span_begin",
+          "id": "msuzS8ewXsW785AGubvwbJ",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "LuXXBzKrHRJiwfkjPBh3yB",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:56.247656+00:00",
+          "working_start": 0.29325937299972793,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+          "execution_id": "YTpTKgyxAjWJdwf5k57tKU",
+          "function": "bash",
+          "arguments": {
+            "command": "ls -la"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:23 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:23 orders.csv\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:56.547742+00:00",
+          "working_time": 0.2997455939998872,
+          "origin": "agent",
+          "message_id": "L7TkSx8nbgsh9p3BkPGPJY",
+          "call_message_id": "h7LYU4MLtqAQGYBcztxBVo"
+        },
+        {
+          "uuid": "FmpZJFNE5M5NFomGVZSknp",
+          "span_id": "msuzS8ewXsW785AGubvwbJ",
+          "timestamp": "2026-12-22T19:23:56.287346+00:00",
+          "working_start": 0.590979270999469,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'ls -la'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:23 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:23 orders.csv\n",
+          "completed": "2026-12-22T19:23:56.545678+00:00"
+        },
+        {
+          "uuid": "nxSjFdQJchdpk4RuQH939A",
+          "span_id": "msuzS8ewXsW785AGubvwbJ",
+          "timestamp": "2026-12-22T19:23:56.546560+00:00",
+          "working_start": 0.5918112339995787,
+          "event": "span_end",
+          "id": "msuzS8ewXsW785AGubvwbJ"
+        },
+        {
+          "uuid": "n7JecJMWwqdTajBtWF8urW",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:56.549027+00:00",
+          "working_start": 0.5942761259998406,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              3
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "ebUrFzFbJyKihzjBniCw2w",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00026927999988402007
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                3
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:56.558026+00:00",
+          "working_time": 0.00026927999988402007
+        },
+        {
+          "uuid": "4VVp6a5mT6ncpFUTTW6rJv",
+          "span_id": "idpMTdpvNoyftaFW7rpzRe",
+          "timestamp": "2026-12-22T19:23:56.560097+00:00",
+          "working_start": 0.6052975019997575,
+          "event": "span_begin",
+          "id": "idpMTdpvNoyftaFW7rpzRe",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "KfW4XDN5gLDWwkeTxDZ4Dt",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:56.558871+00:00",
+          "working_start": 0.6040725319999183,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+          "execution_id": "4J4VkEpAZUstDiKrhSBaPt",
+          "function": "bash",
+          "arguments": {
+            "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "  121 customers.csv\n 2501 orders.csv\n 2622 total\n==> orders.csv <==\nid,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n4,83,2026-01-17,467.34\n\n==> customers.csv <==\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:56.801632+00:00",
+          "working_time": 0.2425090639994778,
+          "origin": "agent",
+          "message_id": "2GvhGF73bB7sCaJLmWyyZS",
+          "call_message_id": "ebUrFzFbJyKihzjBniCw2w"
+        },
+        {
+          "uuid": "LSsrs2dxT6Kh6QPCpXxACJ",
+          "span_id": "idpMTdpvNoyftaFW7rpzRe",
+          "timestamp": "2026-12-22T19:23:56.560822+00:00",
+          "working_start": 0.8451724309993551,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'wc -l *.csv; head -5 orders.csv customers.csv'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "  121 customers.csv\n 2501 orders.csv\n 2622 total\n==> orders.csv <==\nid,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n4,83,2026-01-17,467.34\n\n==> customers.csv <==\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n",
+          "completed": "2026-12-22T19:23:56.800229+00:00"
+        },
+        {
+          "uuid": "C98LV55NFMoAKBhgWPeiXr",
+          "span_id": "idpMTdpvNoyftaFW7rpzRe",
+          "timestamp": "2026-12-22T19:23:56.800824+00:00",
+          "working_start": 0.8457398659993487,
+          "event": "span_end",
+          "id": "idpMTdpvNoyftaFW7rpzRe"
+        },
+        {
+          "uuid": "cZ5EqQqSpuPgwhZ5qTajQk",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:56.802504+00:00",
+          "working_start": 0.8474201409994748,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              5
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "3ziwFJBb5nA34xyXzNHLhP",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "python3 - <<'E'\nimport csv,re,collections\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nprint(len(o),len(c),'dup ids',len(o)-len({x['id'] for x in o}),len(c)-len({x['id'] for x in c}))\nprint('dup names',len(c)-len({x['name'] for x in c}))\nprint('dates',min(x['date'] for x in o),max(x['date'] for x in o),[x['date'] for x in o if not re.fullmatch(r'\\d{4}-\\d\\d-\\d\\d',x['date'])][:5])\nprint('bad amounts',[x['amount'] for x in o if not re.fullmatch(r'\\d+(\\.\\d+)?',x['amount'])][:10])\nids={x['id'] for x in c}\nprint('orphans',sum(x['customer_id'] not in ids for x in o),'never ordered',sorted(ids-{x['customer_id'] for x in o},key=int))\nE"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0001615460000721214
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                5
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:56.805686+00:00",
+          "working_time": 0.0001615460000721214
+        },
+        {
+          "uuid": "azbocdozCGzLdbZDwymb3w",
+          "span_id": "GMAnsFkLn9ybMZViGFCftq",
+          "timestamp": "2026-12-22T19:23:56.807107+00:00",
+          "working_start": 0.8519845809996696,
+          "event": "span_begin",
+          "id": "GMAnsFkLn9ybMZViGFCftq",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "jCC3kdFF8FeHbFvQWr55K2",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:56.806293+00:00",
+          "working_start": 0.8511709979998159,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+          "execution_id": "aK4TBaEcfhKAGR6HSSEgSk",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://ac5471898558fa6abfcc7a3084713f9f"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "2500 120 dup ids 0 0\ndup names 0\ndates 2026-01-01 2026-12-28 []\nbad amounts []\norphans 0 never ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:57.115534+00:00",
+          "working_time": 0.3090983540000707,
+          "origin": "agent",
+          "message_id": "URh7SLTRhM6ictVJ28iTiS",
+          "call_message_id": "3ziwFJBb5nA34xyXzNHLhP"
+        },
+        {
+          "uuid": "eWyPD5Hme8JvuXa6nLXQXM",
+          "span_id": "GMAnsFkLn9ybMZViGFCftq",
+          "timestamp": "2026-12-22T19:23:56.807759+00:00",
+          "working_start": 1.1589916759994594,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'python3 - <<'\"'\"'E'\"'\"'\nimport csv,re,collections\no=list(csv.DictReader(open('\"'\"'orders.csv'\"'\"')));c=list(csv.DictReader(open('\"'\"'customers.csv'\"'\"')))\nprint(len(o),len(c),'\"'\"'dup ids'\"'\"',len(o)-len({x['\"'\"'id'\"'\"'] for x in o}),len(c)-len({x['\"'\"'id'\"'\"'] for x in c}))\nprint('\"'\"'dup names'\"'\"',len(c)-len({x['\"'\"'name'\"'\"'] for x in c}))\nprint('\"'\"'dates'\"'\"',min(x['\"'\"'date'\"'\"'] for x in o),max(x['\"'\"'date'\"'\"'] for x in o),[x['\"'\"'date'\"'\"'] for x in o if not re.fullmatch(r'\"'\"'\\d{4}-\\d\\d-\\d\\d'\"'\"',x['\"'\"'date'\"'\"'])][:5])\nprint('\"'\"'bad amounts'\"'\"',[x['\"'\"'amount'\"'\"'] for x in o if not re.fullmatch(r'\"'\"'\\d+(\\.\\d+)?'\"'\"',x['\"'\"'amount'\"'\"'])][:10])\nids={x['\"'\"'id'\"'\"'] for x in c}\nprint('\"'\"'orphans'\"'\"',sum(x['\"'\"'customer_id'\"'\"'] not in ids for x in o),'\"'\"'never ordered'\"'\"',sorted(ids-{x['\"'\"'customer_id'\"'\"'] for x in o},key=int))\nE'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "2500 120 dup ids 0 0\ndup names 0\ndates 2026-01-01 2026-12-28 []\nbad amounts []\norphans 0 never ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\n",
+          "completed": "2026-12-22T19:23:57.114233+00:00"
+        },
+        {
+          "uuid": "VVnjuFH4ReAoEyeNQmMoyM",
+          "span_id": "GMAnsFkLn9ybMZViGFCftq",
+          "timestamp": "2026-12-22T19:23:57.114821+00:00",
+          "working_start": 1.1595306349995553,
+          "event": "span_end",
+          "id": "GMAnsFkLn9ybMZViGFCftq"
+        },
+        {
+          "uuid": "nC9x5W9Y4ozaC6feLNzpdV",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.116362+00:00",
+          "working_start": 1.1610736089996863,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              7
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "8NVTWbcjSSdbTAkMVwDuBH",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > load.sh <<'E'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'SQL'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = 'real')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00019720999989658594
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                7
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:57.119627+00:00",
+          "working_time": 0.00019720999989658594
+        },
+        {
+          "uuid": "fcr33dcn8VWgjXYiXANnzi",
+          "span_id": "5hZJzoB3Narc4xoU7FnTzy",
+          "timestamp": "2026-12-22T19:23:57.121027+00:00",
+          "working_start": 1.1656919579995701,
+          "event": "span_begin",
+          "id": "5hZJzoB3Narc4xoU7FnTzy",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "ejeoE3HaCKD3ge2kyVd53Z",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.120141+00:00",
+          "working_start": 1.1648050729995703,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+          "execution_id": "8aSyGiW5ckypmjd6WJkfmK",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://427fbad32b5ad2492e5cd5077a09baa7"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "",
+          "events": [],
+          "completed": "2026-12-22T19:23:57.358763+00:00",
+          "working_time": 0.23841694400061897,
+          "origin": "agent",
+          "message_id": "jX64FAgcqkEvXkKc225rRR",
+          "call_message_id": "8NVTWbcjSSdbTAkMVwDuBH"
+        },
+        {
+          "uuid": "cjEtdXMrDfqJBQpf5JAotn",
+          "span_id": "5hZJzoB3Narc4xoU7FnTzy",
+          "timestamp": "2026-12-22T19:23:57.122866+00:00",
+          "working_start": 1.399279354999635,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > load.sh <<'\"'\"'E'\"'\"'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'\"'\"'SQL'\"'\"'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = '\"'\"'real'\"'\"')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "",
+          "completed": "2026-12-22T19:23:57.354771+00:00"
+        },
+        {
+          "uuid": "iQxQfKYq2hHjf3Xn5VXaYh",
+          "span_id": "5hZJzoB3Narc4xoU7FnTzy",
+          "timestamp": "2026-12-22T19:23:57.355470+00:00",
+          "working_start": 1.3999411269996926,
+          "event": "span_end",
+          "id": "5hZJzoB3Narc4xoU7FnTzy"
+        },
+        {
+          "uuid": "fzYPL3oKx4rNJiU2RcH99P",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.359986+00:00",
+          "working_start": 1.4044552880000083,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              9
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Dz3T82EYR97mFfZGcAfgMe",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat > queries.sql <<'E'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '1. Monthly revenue'\nSELECT strftime('%Y-%m', date) AS month,\n       COUNT(*)                AS orders,\n       printf('%.2f', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print ''\n.print '2. Top 10 customers by revenue'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('%.2f', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print ''\n.print '3. Customers with no orders in the last 90 days of the data'\n.print '   (the 90 days ending on the latest order date, inclusive)'\nSELECT date(MAX(date), '-89 days') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print ''\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), 'never') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '-89 days') FROM orders)\n)\nORDER BY c.id;\nE"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0003079919997617253
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "tool call for tool bash"
+            },
+            "call_refs": [
+              [
+                0,
+                9
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-22T19:23:57.364548+00:00",
+          "working_time": 0.0003079919997617253
+        },
+        {
+          "uuid": "WNKxN9BZfSiMKhgV7K4Gtj",
+          "span_id": "fAUsQLbyNjzyEZywWaJqAF",
+          "timestamp": "2026-12-22T19:23:57.366598+00:00",
+          "working_start": 1.411007864000112,
+          "event": "span_begin",
+          "id": "fAUsQLbyNjzyEZywWaJqAF",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "6RHmq94TL39LSWbkEXxPvi",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.365450+00:00",
+          "working_start": 1.4098592690002079,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+          "execution_id": "G786EQTXzngNTVqu43Sfjb",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://23485ccb5a171a1995bb00f474ec43db"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "",
+          "events": [],
+          "completed": "2026-12-22T19:23:57.560969+00:00",
+          "working_time": 0.195262866000121,
+          "origin": "agent",
+          "message_id": "gVsDsW9daxVSGkbV6bQbMT",
+          "call_message_id": "Dz3T82EYR97mFfZGcAfgMe"
+        },
+        {
+          "uuid": "Ce7WfCyazT4roceCtbLREQ",
+          "span_id": "fAUsQLbyNjzyEZywWaJqAF",
+          "timestamp": "2026-12-22T19:23:57.367497+00:00",
+          "working_start": 1.6034698350003964,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat > queries.sql <<'\"'\"'E'\"'\"'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '\"'\"'1. Monthly revenue'\"'\"'\nSELECT strftime('\"'\"'%Y-%m'\"'\"', date) AS month,\n       COUNT(*)                AS orders,\n       printf('\"'\"'%.2f'\"'\"', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print '\"'\"''\"'\"'\n.print '\"'\"'2. Top 10 customers by revenue'\"'\"'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('\"'\"'%.2f'\"'\"', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print '\"'\"''\"'\"'\n.print '\"'\"'3. Customers with no orders in the last 90 days of the data'\"'\"'\n.print '\"'\"'   (the 90 days ending on the latest order date, inclusive)'\"'\"'\nSELECT date(MAX(date), '\"'\"'-89 days'\"'\"') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print '\"'\"''\"'\"'\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), '\"'\"'never'\"'\"') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '\"'\"'-89 days'\"'\"') FROM orders)\n)\nORDER BY c.id;\nE'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "",
+          "completed": "2026-12-22T19:23:57.559274+00:00"
+        },
+        {
+          "uuid": "7cAFiNmF4p55PAo3sPoC2Q",
+          "span_id": "fAUsQLbyNjzyEZywWaJqAF",
+          "timestamp": "2026-12-22T19:23:57.559984+00:00",
+          "working_start": 1.6041059890003453,
+          "event": "span_end",
+          "id": "fAUsQLbyNjzyEZywWaJqAF"
+        },
+        {
+          "uuid": "7ry5ohYSbhPPKWE846T27g",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.567242+00:00",
+          "working_start": 1.611365661000491,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              11
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Fk48m6fEJ3YFgMUKjt5iyw",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "./load.sh; echo rc=$?"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.0002978070001518063
+          },
+          "completed": "2026-12-22T19:23:57.571242+00:00",
+          "working_time": 0.0002978070001518063
+        },
+        {
+          "uuid": "5NcA4LnhuK9bP8WKFCZiH5",
+          "span_id": "ivKj8pGewhFPF6HV6GGzXk",
+          "timestamp": "2026-12-22T19:23:57.573016+00:00",
+          "working_start": 1.6170664640003451,
+          "event": "span_begin",
+          "id": "ivKj8pGewhFPF6HV6GGzXk",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "Gyjjfeho6VWA3FmXT4iuYg",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.571965+00:00",
+          "working_start": 1.6160158210004738,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+          "execution_id": "5fYdWwFrCjMvPzdZR83fPi",
+          "function": "bash",
+          "arguments": {
+            "command": "./load.sh; echo rc=$?"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "rc=0\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:57.797722+00:00",
+          "working_time": 0.22556512199980716,
+          "origin": "agent",
+          "message_id": "QpBXUmHoDGjmt8j26whKTr",
+          "call_message_id": "Fk48m6fEJ3YFgMUKjt5iyw"
+        },
+        {
+          "uuid": "Fm9FFaoMjM4ePvLDyC8HQD",
+          "span_id": "ivKj8pGewhFPF6HV6GGzXk",
+          "timestamp": "2026-12-22T19:23:57.575798+00:00",
+          "working_start": 1.8399617710006169,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c './load.sh; echo rc=$?'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "rc=0\n",
+          "completed": "2026-12-22T19:23:57.796092+00:00"
+        },
+        {
+          "uuid": "HT48xLH3krm4FDyemNnZRA",
+          "span_id": "ivKj8pGewhFPF6HV6GGzXk",
+          "timestamp": "2026-12-22T19:23:57.796805+00:00",
+          "working_start": 1.840640185000666,
+          "event": "span_end",
+          "id": "ivKj8pGewhFPF6HV6GGzXk"
+        },
+        {
+          "uuid": "mpbTRgb4Qv8Hd2u3oAh8pj",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.798703+00:00",
+          "working_start": 1.8425312940003096,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              13
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Bsn6xvTb7R6oh7jEQsjfp6",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "cat results.txt"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00027923100014959346
+          },
+          "completed": "2026-12-22T19:23:57.801442+00:00",
+          "working_time": 0.00027923100014959346
+        },
+        {
+          "uuid": "kMQM4x2U94o83NUKvh7gNc",
+          "span_id": "fT9zts2EkbyMAG7FHJ9wXG",
+          "timestamp": "2026-12-22T19:23:57.802859+00:00",
+          "working_start": 1.8466513150001447,
+          "event": "span_begin",
+          "id": "fT9zts2EkbyMAG7FHJ9wXG",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "k6Fvt6NEVY7TAcdi3987Rs",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:57.801981+00:00",
+          "working_start": 1.8457751000000826,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+          "execution_id": "PtU9TUGwxNbznCHHWAPeof",
+          "function": "bash",
+          "arguments": {
+            "command": "cat results.txt"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "1. Monthly revenue\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n2. Top 10 customers by revenue\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n3. Customers with no orders in the last 90 days of the data\n   (the 90 days ending on the latest order date, inclusive)\nwindow_start  window_end\n------------  ----------\n2026-09-30    2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n8    Customer 8    2026-09-25\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n",
+          "events": [],
+          "completed": "2026-12-22T19:23:58.022460+00:00",
+          "working_time": 0.2203211830001237,
+          "origin": "agent",
+          "message_id": "FphqkgphGsydPwidWfVoju",
+          "call_message_id": "Bsn6xvTb7R6oh7jEQsjfp6"
+        },
+        {
+          "uuid": "ChHfiRtcMXNcqvPzAo8t8q",
+          "span_id": "fT9zts2EkbyMAG7FHJ9wXG",
+          "timestamp": "2026-12-22T19:23:57.803422+00:00",
+          "working_start": 2.0638140210003257,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'cat results.txt'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "1. Monthly revenue\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n2. Top 10 customers by revenue\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n\nOutput truncated (29 additional lines)",
+          "completed": "2026-12-22T19:23:58.020148+00:00"
+        },
+        {
+          "uuid": "JdgW3gvbZiGGEKVBvoZMVB",
+          "span_id": "fT9zts2EkbyMAG7FHJ9wXG",
+          "timestamp": "2026-12-22T19:23:58.020890+00:00",
+          "working_start": 2.064515926000695,
+          "event": "span_end",
+          "id": "fT9zts2EkbyMAG7FHJ9wXG"
+        },
+        {
+          "uuid": "8LouX7AFjtyr6uGLPDYjMZ",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.023698+00:00",
+          "working_start": 2.0673219410005004,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              15
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "j44mW4WkpaSkRnaw2jxmvQ",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "python3 - <<'E'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['date'][:7]]+=D(x['amount']);t[int(x['customer_id'])]+=D(x['amount'])\n    k=int(x['customer_id']);last[k]=max(last.get(k,''),x['date'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['date']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['id']) for x in c if last.get(int(x['id']),'')<s])\nE"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00025012900005094707
+          },
+          "completed": "2026-12-22T19:23:58.027618+00:00",
+          "working_time": 0.00025012900005094707
+        },
+        {
+          "uuid": "hbehkcLun4zXQz3TzMisCd",
+          "span_id": "7u3aJ3Ypgq5JMxNzqM4mSF",
+          "timestamp": "2026-12-22T19:23:58.029521+00:00",
+          "working_start": 2.073077359000308,
+          "event": "span_begin",
+          "id": "7u3aJ3Ypgq5JMxNzqM4mSF",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "K3suwPsEUwWXTkAaBR4M8s",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.028382+00:00",
+          "working_start": 2.0719385400002466,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+          "execution_id": "YhHoQ3trdctWBd6XkVvMJD",
+          "function": "bash",
+          "arguments": {
+            "command": "attachment://d9146dd1e42f2420f6f36bfbeb50e88b"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "{'2026-01': '54150.13', '2026-02': '48320.91', '2026-03': '51515.83', '2026-04': '51921.89', '2026-05': '52350.17', '2026-06': '53235.99', '2026-07': '48385.71', '2026-08': '51187.62', '2026-09': '51446.06', '2026-10': '55824.26', '2026-11': '51175.13', '2026-12': '52479.39'}\n[(54, '9215.11'), (52, '8792.50'), (32, '8664.12'), (94, '8507.95'), (18, '8505.94'), (58, '8405.35'), (41, '8386.27'), (90, '8346.02'), (85, '8074.82'), (70, '7779.80'), (42, '7710.83')]\n2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:58.281400+00:00",
+          "working_time": 0.25281791699944733,
+          "origin": "agent",
+          "message_id": "GuBsMUNaocMtxTQCSxdRPp",
+          "call_message_id": "j44mW4WkpaSkRnaw2jxmvQ"
+        },
+        {
+          "uuid": "KWDgJLvCT7TwX3GhrMa5Zg",
+          "span_id": "7u3aJ3Ypgq5JMxNzqM4mSF",
+          "timestamp": "2026-12-22T19:23:58.030389+00:00",
+          "working_start": 2.322545410999737,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'python3 - <<'\"'\"'E'\"'\"'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('\"'\"'orders.csv'\"'\"')));c=list(csv.DictReader(open('\"'\"'customers.csv'\"'\"')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['\"'\"'date'\"'\"'][:7]]+=D(x['\"'\"'amount'\"'\"']);t[int(x['\"'\"'customer_id'\"'\"'])]+=D(x['\"'\"'amount'\"'\"'])\n    k=int(x['\"'\"'customer_id'\"'\"']);last[k]=max(last.get(k,'\"'\"''\"'\"'),x['\"'\"'date'\"'\"'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['\"'\"'date'\"'\"']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['\"'\"'id'\"'\"']) for x in c if last.get(int(x['\"'\"'id'\"'\"']),'\"'\"''\"'\"')<s])\nE'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "{'2026-01': '54150.13', '2026-02': '48320.91', '2026-03': '51515.83', '2026-04': '51921.89', '2026-05': '52350.17', '2026-06': '53235.99', '2026-07': '48385.71', '2026-08': '51187.62', '2026-09': '51446.06', '2026-10': '55824.26', '2026-11': '51175.13', '2026-12': '52479.39'}\n[(54, '9215.11'), (52, '8792.50'), (32, '8664.12'), (94, '8507.95'), (18, '8505.94'), (58, '8405.35'), (41, '8386.27'), (90, '8346.02'), (85, '8074.82'), (70, '7779.80'), (42, '7710.83')]\n2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n",
+          "completed": "2026-12-22T19:23:58.279209+00:00"
+        },
+        {
+          "uuid": "6awmsTiqBJm2FrTRmgnHHG",
+          "span_id": "7u3aJ3Ypgq5JMxNzqM4mSF",
+          "timestamp": "2026-12-22T19:23:58.280081+00:00",
+          "working_start": 2.3233772369994767,
+          "event": "span_end",
+          "id": "7u3aJ3Ypgq5JMxNzqM4mSF"
+        },
+        {
+          "uuid": "VXVwz3XEcBhGbUYqoaYQ3W",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.282862+00:00",
+          "working_start": 2.3261531469997863,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              17
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "KTSYsNFifD9EY8KUJ3tkL7",
+                  "content": "tool call for tool bash",
+                  "source": "generate",
+                  "role": "assistant",
+                  "tool_calls": [
+                    {
+                      "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+                      "function": "bash",
+                      "arguments": {
+                        "command": "ls; tail -5 load.sh"
+                      },
+                      "view": {
+                        "title": "bash",
+                        "format": "markdown",
+                        "content": "```bash\n{{command}}\n```\n"
+                      },
+                      "type": "function"
+                    }
+                  ],
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "tool_calls"
+              }
+            ],
+            "completion": "tool call for tool bash",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00046220200010793633
+          },
+          "completed": "2026-12-22T19:23:58.288191+00:00",
+          "working_time": 0.00046220200010793633
+        },
+        {
+          "uuid": "LSRpekQH6tCEeUwegVGYSx",
+          "span_id": "8fCx3W9VDDtkv6pkNm9iGt",
+          "timestamp": "2026-12-22T19:23:58.290587+00:00",
+          "working_start": 2.33381257200017,
+          "event": "span_begin",
+          "id": "8fCx3W9VDDtkv6pkNm9iGt",
+          "parent_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "type": "tool",
+          "name": "bash"
+        },
+        {
+          "uuid": "EEpmUxcbPSL8VkjD7c58Sb",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.289187+00:00",
+          "working_start": 2.3324157140000352,
+          "event": "tool",
+          "type": "function",
+          "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+          "execution_id": "852qnNRQaPL82yXFnigvHi",
+          "function": "bash",
+          "arguments": {
+            "command": "ls; tail -5 load.sh"
+          },
+          "view": {
+            "title": "bash",
+            "format": "markdown",
+            "content": "```bash\n{{command}}\n```\n"
+          },
+          "result": "customers.csv\nload.sh\norders.csv\nqueries.sql\nresults.txt\nshop.db\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\n",
+          "events": [],
+          "completed": "2026-12-22T19:23:58.563457+00:00",
+          "working_time": 0.2740296910001234,
+          "origin": "agent",
+          "message_id": "5fgWTgwfUVCJXUsqCgTsu5",
+          "call_message_id": "KTSYsNFifD9EY8KUJ3tkL7"
+        },
+        {
+          "uuid": "XQG7uBxo2rKYqDdgqEe3aU",
+          "span_id": "8fCx3W9VDDtkv6pkNm9iGt",
+          "timestamp": "2026-12-22T19:23:58.291572+00:00",
+          "working_start": 2.60478996799975,
+          "event": "sandbox",
+          "action": "exec",
+          "cmd": "bash --login -c 'ls; tail -5 load.sh'",
+          "options": {
+            "timeout": 300
+          },
+          "result": 0,
+          "output": "customers.csv\nload.sh\norders.csv\nqueries.sql\nresults.txt\nshop.db\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\n",
+          "completed": "2026-12-22T19:23:58.561837+00:00"
+        },
+        {
+          "uuid": "55B6do9XGvJrFgwUqZrixG",
+          "span_id": "8fCx3W9VDDtkv6pkNm9iGt",
+          "timestamp": "2026-12-22T19:23:58.562527+00:00",
+          "working_start": 2.605439739999838,
+          "event": "span_end",
+          "id": "8fCx3W9VDDtkv6pkNm9iGt"
+        },
+        {
+          "uuid": "XTTyjRzskHJEvxDyrpaWJk",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.565020+00:00",
+          "working_start": 2.6079315100000713,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              19
+            ]
+          ],
+          "tools": [
+            {
+              "name": "bash",
+              "description": "Use this function to execute bash commands.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "description": "The bash command to execute."
+                  }
+                },
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "config": {},
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Bu8E25vQk79uSgRYM2gKYV",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "done",
+            "usage": {
+              "input_tokens": 1,
+              "output_tokens": 1,
+              "total_tokens": 2
+            },
+            "input_context_tokens": 1,
+            "time": 0.00034940299974550726
+          },
+          "completed": "2026-12-22T19:23:58.569196+00:00",
+          "working_time": 0.00034940299974550726
+        },
+        {
+          "uuid": "in6FvVj76mhbh2EvohnZia",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.570633+00:00",
+          "working_start": 2.6134466889998293,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "h7LYU4MLtqAQGYBcztxBVo",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls -la"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/2",
+              "value": {
+                "id": "L7TkSx8nbgsh9p3BkPGPJY",
+                "content": "attachment://d02714594c1cb935b38568c45d492e6a",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/3",
+              "value": {
+                "id": "ebUrFzFbJyKihzjBniCw2w",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/4",
+              "value": {
+                "id": "2GvhGF73bB7sCaJLmWyyZS",
+                "content": "attachment://117e0513ed9ef664059a08934c8d7f29",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/5",
+              "value": {
+                "id": "3ziwFJBb5nA34xyXzNHLhP",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://ac5471898558fa6abfcc7a3084713f9f"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/6",
+              "value": {
+                "id": "URh7SLTRhM6ictVJ28iTiS",
+                "content": "attachment://5cd9f2db00718395c160fac6b27e6654",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/7",
+              "value": {
+                "id": "8NVTWbcjSSdbTAkMVwDuBH",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://427fbad32b5ad2492e5cd5077a09baa7"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/8",
+              "value": {
+                "id": "jX64FAgcqkEvXkKc225rRR",
+                "content": "",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/9",
+              "value": {
+                "id": "Dz3T82EYR97mFfZGcAfgMe",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://23485ccb5a171a1995bb00f474ec43db"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/10",
+              "value": {
+                "id": "gVsDsW9daxVSGkbV6bQbMT",
+                "content": "",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/11",
+              "value": {
+                "id": "Fk48m6fEJ3YFgMUKjt5iyw",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "./load.sh; echo rc=$?"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/12",
+              "value": {
+                "id": "QpBXUmHoDGjmt8j26whKTr",
+                "content": "rc=0\n",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/13",
+              "value": {
+                "id": "Bsn6xvTb7R6oh7jEQsjfp6",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "cat results.txt"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/14",
+              "value": {
+                "id": "FphqkgphGsydPwidWfVoju",
+                "content": "attachment://022de04429ad7f4a8083c324062d7fd2",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/15",
+              "value": {
+                "id": "j44mW4WkpaSkRnaw2jxmvQ",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "attachment://d9146dd1e42f2420f6f36bfbeb50e88b"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/16",
+              "value": {
+                "id": "GuBsMUNaocMtxTQCSxdRPp",
+                "content": "attachment://f03baa281c1f48fcbf9787297e5de554",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/17",
+              "value": {
+                "id": "KTSYsNFifD9EY8KUJ3tkL7",
+                "content": "tool call for tool bash",
+                "source": "generate",
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+                    "function": "bash",
+                    "arguments": {
+                      "command": "ls; tail -5 load.sh"
+                    },
+                    "view": {
+                      "title": "bash",
+                      "format": "markdown",
+                      "content": "```bash\n{{command}}\n```\n"
+                    },
+                    "type": "function"
+                  }
+                ],
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/18",
+              "value": {
+                "id": "5fgWTgwfUVCJXUsqCgTsu5",
+                "content": "attachment://24858151ce967e8c1b0a98671eb0a859",
+                "role": "tool",
+                "tool_call_id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+                "function": "bash"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/messages/19",
+              "value": {
+                "id": "Bu8E25vQk79uSgRYM2gKYV",
+                "content": "done",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "total_tokens": 2
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00034940299974550726
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "Bu8E25vQk79uSgRYM2gKYV",
+                  "content": "done",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "done",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "m677TMvLLdSjBUgofQQk6r",
+          "span_id": "7pFE2BuixiMKG6AMJGYzYa",
+          "timestamp": "2026-12-22T19:23:58.571571+00:00",
+          "working_start": 2.614384200999666,
+          "event": "span_end",
+          "id": "7pFE2BuixiMKG6AMJGYzYa"
+        },
+        {
+          "uuid": "iFTJZAiJGAyqNXPuHizJ52",
+          "span_id": "Xwz7wWGWEnzpupwqb5axJM",
+          "timestamp": "2026-12-22T19:23:58.571894+00:00",
+          "working_start": 2.6147052059995985,
+          "event": "span_end",
+          "id": "Xwz7wWGWEnzpupwqb5axJM"
+        },
+        {
+          "uuid": "NC3oX2s9AqPjvg2SwwKkht",
+          "span_id": "cZM5ZfxS6pPwRUccyLdzJ7",
+          "timestamp": "2026-12-22T19:23:58.572779+00:00",
+          "working_start": 2.6155911129999367,
+          "event": "span_begin",
+          "id": "cZM5ZfxS6pPwRUccyLdzJ7",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "EpuMtJNEEnoJ7x2FKqRr3y",
+          "span_id": "cZM5ZfxS6pPwRUccyLdzJ7",
+          "timestamp": "2026-12-22T19:23:58.573129+00:00",
+          "working_start": 2.6159414369999467,
+          "event": "span_end",
+          "id": "cZM5ZfxS6pPwRUccyLdzJ7"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 10,
+          "output_tokens": 10,
+          "total_tokens": 20
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-22T19:23:55.954207+00:00",
+      "completed_at": "2026-12-22T19:23:59.089418+00:00",
+      "total_time": 3.135,
+      "working_time": 3.132,
+      "uuid": "gCxasevEr3RsjT5SNzaVtu",
+      "error_retries": [],
+      "attachments": {
+        "15a46f93c1386f4df1d66cb62f4768f0": "Load orders.csv and customers.csv into SQLite, then answer with SQL: monthly revenue, the top 10 customers by revenue, and customers with no orders in the last 90 days of the data. Save the queries in queries.sql and results in results.txt.",
+        "d02714594c1cb935b38568c45d492e6a": "total 76\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 .\ndrwxr-xr-x 1 root root  4096 Dec 22 19:23 ..\n-rw-rw-rw- 1 root root  1832 Dec 22 19:23 customers.csv\n-rw-rw-rw- 1 root root 63398 Dec 22 19:23 orders.csv\n",
+        "117e0513ed9ef664059a08934c8d7f29": "  121 customers.csv\n 2501 orders.csv\n 2622 total\n==> orders.csv <==\nid,customer_id,date,amount\n1,43,2026-08-07,250.59\n2,41,2026-02-03,244.31\n3,13,2026-11-11,392.93\n4,83,2026-01-17,467.34\n\n==> customers.csv <==\nid,name\n1,Customer 1\n2,Customer 2\n3,Customer 3\n4,Customer 4\n",
+        "ac5471898558fa6abfcc7a3084713f9f": "python3 - <<'E'\nimport csv,re,collections\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nprint(len(o),len(c),'dup ids',len(o)-len({x['id'] for x in o}),len(c)-len({x['id'] for x in c}))\nprint('dup names',len(c)-len({x['name'] for x in c}))\nprint('dates',min(x['date'] for x in o),max(x['date'] for x in o),[x['date'] for x in o if not re.fullmatch(r'\\d{4}-\\d\\d-\\d\\d',x['date'])][:5])\nprint('bad amounts',[x['amount'] for x in o if not re.fullmatch(r'\\d+(\\.\\d+)?',x['amount'])][:10])\nids={x['id'] for x in c}\nprint('orphans',sum(x['customer_id'] not in ids for x in o),'never ordered',sorted(ids-{x['customer_id'] for x in o},key=int))\nE",
+        "5cd9f2db00718395c160fac6b27e6654": "2500 120 dup ids 0 0\ndup names 0\ndates 2026-01-01 2026-12-28 []\nbad amounts []\norphans 0 never ordered ['111', '112', '113', '114', '115', '116', '117', '118', '119', '120']\n",
+        "427fbad32b5ad2492e5cd5077a09baa7": "cat > load.sh <<'E'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'SQL'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = 'real')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1",
+        "23485ccb5a171a1995bb00f474ec43db": "cat > queries.sql <<'E'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '1. Monthly revenue'\nSELECT strftime('%Y-%m', date) AS month,\n       COUNT(*)                AS orders,\n       printf('%.2f', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print ''\n.print '2. Top 10 customers by revenue'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('%.2f', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print ''\n.print '3. Customers with no orders in the last 90 days of the data'\n.print '   (the 90 days ending on the latest order date, inclusive)'\nSELECT date(MAX(date), '-89 days') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print ''\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), 'never') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '-89 days') FROM orders)\n)\nORDER BY c.id;\nE",
+        "022de04429ad7f4a8083c324062d7fd2": "1. Monthly revenue\nmonth    orders  revenue \n-------  ------  --------\n2026-01  213     54150.13\n2026-02  197     48320.91\n2026-03  205     51515.83\n2026-04  205     51921.89\n2026-05  206     52350.17\n2026-06  227     53235.99\n2026-07  209     48385.71\n2026-08  209     51187.62\n2026-09  201     51446.06\n2026-10  220     55824.26\n2026-11  211     51175.13\n2026-12  197     52479.39\n\n2. Top 10 customers by revenue\nid  name         orders  revenue\n--  -----------  ------  -------\n54  Customer 54  36      9215.11\n52  Customer 52  35      8792.50\n32  Customer 32  30      8664.12\n94  Customer 94  29      8507.95\n18  Customer 18  29      8505.94\n58  Customer 58  28      8405.35\n41  Customer 41  30      8386.27\n90  Customer 90  32      8346.02\n85  Customer 85  25      8074.82\n70  Customer 70  30      7779.80\n\n3. Customers with no orders in the last 90 days of the data\n   (the 90 days ending on the latest order date, inclusive)\nwindow_start  window_end\n------------  ----------\n2026-09-30    2026-12-28\n\nid   name          last_order\n---  ------------  ----------\n8    Customer 8    2026-09-25\n111  Customer 111  never     \n112  Customer 112  never     \n113  Customer 113  never     \n114  Customer 114  never     \n115  Customer 115  never     \n116  Customer 116  never     \n117  Customer 117  never     \n118  Customer 118  never     \n119  Customer 119  never     \n120  Customer 120  never     \n",
+        "d9146dd1e42f2420f6f36bfbeb50e88b": "python3 - <<'E'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['date'][:7]]+=D(x['amount']);t[int(x['customer_id'])]+=D(x['amount'])\n    k=int(x['customer_id']);last[k]=max(last.get(k,''),x['date'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['date']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['id']) for x in c if last.get(int(x['id']),'')<s])\nE",
+        "f03baa281c1f48fcbf9787297e5de554": "{'2026-01': '54150.13', '2026-02': '48320.91', '2026-03': '51515.83', '2026-04': '51921.89', '2026-05': '52350.17', '2026-06': '53235.99', '2026-07': '48385.71', '2026-08': '51187.62', '2026-09': '51446.06', '2026-10': '55824.26', '2026-11': '51175.13', '2026-12': '52479.39'}\n[(54, '9215.11'), (52, '8792.50'), (32, '8664.12'), (94, '8507.95'), (18, '8505.94'), (58, '8405.35'), (41, '8386.27'), (90, '8346.02'), (85, '8074.82'), (70, '7779.80'), (42, '7710.83')]\n2026-09-30 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n2026-09-29 [8, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]\n",
+        "24858151ce967e8c1b0a98671eb0a859": "customers.csv\nload.sh\norders.csv\nqueries.sql\nresults.txt\nshop.db\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\n"
+      },
+      "events_data": {
+        "messages": [
+          {
+            "id": "BQVwtzTFC6QPjQaDkfZiev",
+            "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "source": "input",
+            "role": "user"
+          },
+          {
+            "id": "h7LYU4MLtqAQGYBcztxBVo",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                "function": "bash",
+                "arguments": {
+                  "command": "ls -la"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "L7TkSx8nbgsh9p3BkPGPJY",
+            "content": "attachment://d02714594c1cb935b38568c45d492e6a",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+            "function": "bash"
+          },
+          {
+            "id": "ebUrFzFbJyKihzjBniCw2w",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                "function": "bash",
+                "arguments": {
+                  "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2GvhGF73bB7sCaJLmWyyZS",
+            "content": "attachment://117e0513ed9ef664059a08934c8d7f29",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+            "function": "bash"
+          },
+          {
+            "id": "3ziwFJBb5nA34xyXzNHLhP",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                "function": "bash",
+                "arguments": {
+                  "command": "python3 - <<'E'\nimport csv,re,collections\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nprint(len(o),len(c),'dup ids',len(o)-len({x['id'] for x in o}),len(c)-len({x['id'] for x in c}))\nprint('dup names',len(c)-len({x['name'] for x in c}))\nprint('dates',min(x['date'] for x in o),max(x['date'] for x in o),[x['date'] for x in o if not re.fullmatch(r'\\d{4}-\\d\\d-\\d\\d',x['date'])][:5])\nprint('bad amounts',[x['amount'] for x in o if not re.fullmatch(r'\\d+(\\.\\d+)?',x['amount'])][:10])\nids={x['id'] for x in c}\nprint('orphans',sum(x['customer_id'] not in ids for x in o),'never ordered',sorted(ids-{x['customer_id'] for x in o},key=int))\nE"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "URh7SLTRhM6ictVJ28iTiS",
+            "content": "attachment://5cd9f2db00718395c160fac6b27e6654",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+            "function": "bash"
+          },
+          {
+            "id": "8NVTWbcjSSdbTAkMVwDuBH",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > load.sh <<'E'\n#!/bin/sh\n# Rebuild shop.db from the CSV files, then run queries.sql into results.txt.\nset -eu\ncd \"$(dirname \"$0\")\"\nrm -f shop.db\nsqlite3 -bail shop.db <<'SQL'\nPRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n  id   INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);\nCREATE TABLE orders (\n  id          INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  date        TEXT NOT NULL CHECK (date IS date(date)),\n  amount      REAL NOT NULL CHECK (typeof(amount) = 'real')\n);\n.mode csv\n.import --skip 1 customers.csv customers\n.import --skip 1 orders.csv orders\nCREATE INDEX orders_customer_date ON orders(customer_id, date);\nSQL\nsqlite3 -bail shop.db < queries.sql > results.txt\nE\nchmod +x load.sh\nE2=1"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "jX64FAgcqkEvXkKc225rRR",
+            "content": "",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+            "function": "bash"
+          },
+          {
+            "id": "Dz3T82EYR97mFfZGcAfgMe",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat > queries.sql <<'E'\n-- Run with: sqlite3 shop.db < queries.sql > results.txt\n.headers on\n.mode column\n\n.print '1. Monthly revenue'\nSELECT strftime('%Y-%m', date) AS month,\n       COUNT(*)                AS orders,\n       printf('%.2f', SUM(amount)) AS revenue\nFROM orders\nGROUP BY month\nORDER BY month;\n\n.print ''\n.print '2. Top 10 customers by revenue'\nSELECT c.id,\n       c.name,\n       COUNT(*)                      AS orders,\n       printf('%.2f', SUM(o.amount)) AS revenue\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nGROUP BY c.id\nORDER BY SUM(o.amount) DESC, c.id\nLIMIT 10;\n\n.print ''\n.print '3. Customers with no orders in the last 90 days of the data'\n.print '   (the 90 days ending on the latest order date, inclusive)'\nSELECT date(MAX(date), '-89 days') AS window_start,\n       MAX(date)                   AS window_end\nFROM orders;\n\n.print ''\nSELECT c.id,\n       c.name,\n       COALESCE((SELECT MAX(date) FROM orders WHERE customer_id = c.id), 'never') AS last_order\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM orders o\n  WHERE o.customer_id = c.id\n    AND o.date >= (SELECT date(MAX(date), '-89 days') FROM orders)\n)\nORDER BY c.id;\nE"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "gVsDsW9daxVSGkbV6bQbMT",
+            "content": "",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_b7491fa5-adf9-4dec-b8ee-4f72a90fe921",
+            "function": "bash"
+          },
+          {
+            "id": "Fk48m6fEJ3YFgMUKjt5iyw",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+                "function": "bash",
+                "arguments": {
+                  "command": "./load.sh; echo rc=$?"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "QpBXUmHoDGjmt8j26whKTr",
+            "content": "rc=0\n",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_42d5c9ba-4323-48d2-8c20-c7ad97f2828c",
+            "function": "bash"
+          },
+          {
+            "id": "Bsn6xvTb7R6oh7jEQsjfp6",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+                "function": "bash",
+                "arguments": {
+                  "command": "cat results.txt"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "FphqkgphGsydPwidWfVoju",
+            "content": "attachment://022de04429ad7f4a8083c324062d7fd2",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_7ce21989-e60e-4538-b0f0-e6ef63985074",
+            "function": "bash"
+          },
+          {
+            "id": "j44mW4WkpaSkRnaw2jxmvQ",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+                "function": "bash",
+                "arguments": {
+                  "command": "python3 - <<'E'\n# independent check from the CSVs, exact decimals\nimport csv,collections\nfrom decimal import Decimal as D\nfrom datetime import date,timedelta\no=list(csv.DictReader(open('orders.csv')));c=list(csv.DictReader(open('customers.csv')))\nm=collections.defaultdict(D);t=collections.defaultdict(D);last={}\nfor x in o:\n    m[x['date'][:7]]+=D(x['amount']);t[int(x['customer_id'])]+=D(x['amount'])\n    k=int(x['customer_id']);last[k]=max(last.get(k,''),x['date'])\nprint(dict((k,str(v)) for k,v in sorted(m.items())))\nprint([(k,str(v)) for k,v in sorted(t.items(),key=lambda z:(-z[1],z[0]))[:11]])\nend=max(date.fromisoformat(x['date']) for x in o)\nfor n in (89,90):\n    s=str(end-timedelta(days=n));print(s,[int(x['id']) for x in c if last.get(int(x['id']),'')<s])\nE"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "GuBsMUNaocMtxTQCSxdRPp",
+            "content": "attachment://f03baa281c1f48fcbf9787297e5de554",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_a99b1e9b-cd04-4510-9d47-4ba26ce4d188",
+            "function": "bash"
+          },
+          {
+            "id": "KTSYsNFifD9EY8KUJ3tkL7",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+                "function": "bash",
+                "arguments": {
+                  "command": "ls; tail -5 load.sh"
+                },
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "5fgWTgwfUVCJXUsqCgTsu5",
+            "content": "attachment://24858151ce967e8c1b0a98671eb0a859",
+            "role": "tool",
+            "tool_call_id": "for_tool_call_5765fdc2-4e5b-46f7-9655-d9f7067b95e2",
+            "function": "bash"
+          }
+        ],
+        "calls": [
+          {
+            "id": "BQVwtzTFC6QPjQaDkfZiev",
+            "content": "attachment://15a46f93c1386f4df1d66cb62f4768f0",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          },
+          {
+            "id": "h7LYU4MLtqAQGYBcztxBVo",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+                "function": "bash",
+                "arguments": {
+                  "command": "ls -la"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "L7TkSx8nbgsh9p3BkPGPJY",
+            "content": "attachment://d02714594c1cb935b38568c45d492e6a",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_e8a5e1d3-8864-4d24-84ea-ca5dad527181",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "ebUrFzFbJyKihzjBniCw2w",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+                "function": "bash",
+                "arguments": {
+                  "command": "wc -l *.csv; head -5 orders.csv customers.csv"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "2GvhGF73bB7sCaJLmWyyZS",
+            "content": "attachment://117e0513ed9ef664059a08934c8d7f29",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_f4efffe2-26ab-406c-951e-cf4ba90d217b",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "3ziwFJBb5nA34xyXzNHLhP",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://ac5471898558fa6abfcc7a3084713f9f"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "URh7SLTRhM6ictVJ28iTiS",
+            "content": "attachment://5cd9f2db00718395c160fac6b27e6654",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_d0f59d0e-6b0f-418b-8ee2-e024231e4766",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          },
+          {
+            "id": "8NVTWbcjSSdbTAkMVwDuBH",
+            "content": "tool call for tool bash",
+            "source": "generate",
+            "metadata": null,
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+                "function": "bash",
+                "arguments": {
+                  "command": "attachment://427fbad32b5ad2492e5cd5077a09baa7"
+                },
+                "parse_error": null,
+                "view": {
+                  "title": "bash",
+                  "format": "markdown",
+                  "content": "```bash\n{{command}}\n```\n"
+                },
+                "type": "function"
+              }
+            ],
+            "model": "mockllm/model"
+          },
+          {
+            "id": "jX64FAgcqkEvXkKc225rRR",
+            "content": "",
+            "source": null,
+            "metadata": null,
+            "role": "tool",
+            "tool_call_id": "for_tool_call_ff3d4868-3ec9-4f85-9cf3-1f26480a41f0",
+            "function": "bash",
+            "error": null,
+            "execution_id": null
+          }
+        ]
+      },
+      "turn_count": 10
+    }
+  ]
+}
