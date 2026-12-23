@@ -52,7 +52,6 @@ During the passes of amendments 4 to 8:
 
 23 December, after METR's assessment of 22 December and a further review:
 - README: says that agents who are root in their own virtual machine are not covered, adds Truthgate to the closest work, and words the novelty claim as what we found in the work listed. No number changed.
-- A separate test on another question, whether outside checkpoints show erased log rows, was run and is not part of this repository.
 
 23 December, the Pi pass (amendment 10):
 - The system tracing folder was not mounted after a restart of the machine, so the recorder didn't start during the first technical trial on u37. The trial was repeated with it on.
@@ -75,6 +74,7 @@ During the passes of amendments 4 to 8:
 
 23 December, for this repository:
 - The history starts here. The work was done in a local repository, so the dates and times in the protocols are our statement and the history doesn't prove them.
-- In 44 files of runs g07 and h07 and their replays, a commit text named the coding agent's model and an address. Both were replaced by neutral words of the same length, in the logs, the kernel
+- In 46 files of runs g07 and h07 and their replays, a commit text named the coding agent's model and an address. Both were replaced by neutral words of the same length, in the logs, the kernel
   records and the captures alike, so that every comparison still holds byte for byte. Commit hashes and packet checksums in those files belong to the original words. The simulated hash heads (runs/_heads) of those replays were taken again. verify.sh gives the same output before and after.
 - ledger/build.sh and pi_check/ledger/build.sh now make the kernel type header themselves.
+- After a fresh reader went through the first upload: vmtest/calls.fakes.jsonl now holds the 48 fakes too (before, only the honest calls between them); wording in README, RESULTS_VM.md and verify.sh made exact.

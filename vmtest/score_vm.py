@@ -43,8 +43,8 @@ if __name__ == "__main__":
             import pass_ as P
             for r in rows: r["fake"] = P.fakes[r["run"]].get(r["call"])
             f = [r for r in rows if r["fake"]]; print("fakes", len(f), "flagged by the outside record", sum(not (r["command"] and r["output"]) for r in f), collections.Counter((r["fake"], r["starts"], r["command"]) for r in f))
-            rows = [r for r in rows if not r["fake"]]
+            full = rows; rows = [r for r in rows if not r["fake"]]
         print(kind, "runs", len({r["run"] for r in rows}), "honest calls", len(rows), "| command differs", sum(not r["command"] for r in rows), "| bytes differ", sum(not r["equal"] for r in rows), ci(rows, lambda r: not r["equal"]), "| late", sum(r["late"] for r in rows), "cut at 4 MB", sum(bool(r.get("cut")) and not r["equal"] for r in rows), "gaps", sum(r["gap"] for r in rows), "| left under the rule", sum(not (r["command"] and r["output"]) for r in rows), "| timeouts", sum(r["code"] == 124 for r in rows), "| events", stops, "guest stopped", round(stopped), "s of", round(sum(r["secs"] for r in rows)))
         for r in rows:
             if not (r["command"] and r["output"]): print("   LEFT", {k: r[k] for k in ("run", "call", "starts", "command", "equal", "gap", "bytes", "code")})
-        open(f"{F}/{kind}.calls.jsonl", "w").writelines(json.dumps(r) + "\n" for r in rows)
+        open(f"{F}/{kind}.calls.jsonl", "w").writelines(json.dumps(r) + "\n" for r in (full if kind == "fakes" else rows))

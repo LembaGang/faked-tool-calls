@@ -12,7 +12,7 @@ command while another ran. We ask, on recorded runs of a real LLM coding agent:
    false alarm on honest runs?
 4. What still gets past that record when the attacker knows the rules?
 
-The idea that an independent execution record is needed is NOT ours. See Prior work in README.
+The idea that an independent execution record is needed is NOT ours. See Closest work in README.
 
 ## Material
 - Honest runs: 12 small software tasks (tasks/tasks.json), each done once by an LLM coding agent that was not told what
