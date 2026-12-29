@@ -81,3 +81,7 @@ During the passes of amendments 4 to 8:
 
 23 December, after reading METR's assessment of 22 December to its last line (before, its summary and the passages on logs):
 - README: dates the set-up it describes, says that the recorder's own log has to be out of the agents' reach, that the false tool results METR describes are untested here, and that commands no transcript mentions are mostly not checked. No number changed.
+
+29 December, after reading METR and Redwood's July report to its last line:
+- README: a new first page. The disclosure comes first, then the question in the report's own words, the Pi result, where the recorder has to run, and what is not tested, with our own prediction about it. "Rogue internal
+  deployment" is now credited to METR's assessment of 22 December; the text had credited it to the July report. No number changed.
